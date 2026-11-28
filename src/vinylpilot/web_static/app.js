@@ -120,7 +120,7 @@ function render() {
 
   // stylus
   const st = s.stylus, ratio = st.hours / st.life_h;
-  $("stylus-hours").textContent = st.hours < 10 ? st.hours.toFixed(1) : Math.round(st.hours);
+  $("stylus-hours").textContent = st.hours < 10 ? st.hours.toFixed(1).replace(".", ",") : Math.round(st.hours);
   $("stylus-life").textContent = Math.round(st.life_h);
   $("stylus-ring").style.strokeDasharray = `${Math.min(100, ratio * 100)} 100`;
   $("stylus-ring").setAttribute("class", "val" + (ratio >= 1 ? " bad" : ratio >= .85 ? " warn" : ""));
@@ -130,15 +130,20 @@ function render() {
   const r = s.recording;
   const L = r.library;
   const libLine = L && L.tracks ? ` · ${L.tracks} Titel, ${L.albums} Alben` : "";
-  $("rec-mini").innerHTML = (r.active
-    ? `<span class="good">${r.mode === "album" ? "Album wird aufgezeichnet" : "Aufzeichnung läuft"}</span> · ${duration(r.elapsed_s)}${r.album ? " · " + esc(r.album) : ""}`
-    : r.target_ready ? "Bereit" : `<span class="badtxt">${esc(targetText(r))}</span>`) + libLine;
+  // armed is not the same as recording: only a playing record is actually being recorded
+  const recording = r.active && s.record_playing;
+  const armedText = r.mode === "album" ? "Wartet auf das nächste Album" : "Automatik an · wartet auf eine Platte";
+  $("rec-mini").innerHTML = (recording
+    ? `<span class="good">Nimmt auf</span>${r.track_title ? " · " + esc(r.track_title) : ""}${r.album ? " · " + esc(r.album) : ""}`
+    : r.active ? armedText
+    : r.target_ready ? "Aus" : `<span class="badtxt">${esc(targetText(r))}</span>`) + libLine;
   $("rec-icon").classList.toggle("live", r.active && s.record_playing);
   $("rec-target").textContent = r.target;
-  $("rec-state").innerHTML = r.active ? `<span class="good">läuft</span> · ${esc(r.session)}`
-    : r.target_ready ? "bereit" : `<span class="badtxt">${esc(targetText(r))}</span>`;
-  $("rec-elapsed").textContent = r.active ? duration(r.elapsed_s) : "–";
-  $("rec-track").textContent = r.active ? (r.track ? `Lied ${r.track}${r.track_title ? " · " + r.track_title : ""}` : "wartet auf Musik") : "–";
+  $("rec-state").innerHTML = recording ? `<span class="good">nimmt auf</span>`
+    : r.active ? "bereit, wartet auf eine Platte"
+    : r.target_ready ? "aus" : `<span class="badtxt">${esc(targetText(r))}</span>`;
+  $("rec-elapsed").textContent = r.active && !r.continuous ? duration(r.elapsed_s) : "–";
+  $("rec-track").textContent = recording && r.track ? `Lied ${r.track}${r.track_title ? " · " + r.track_title : ""}` : "–";
   $("rec-recognize").innerHTML = s.settings.recognize ? "an (Dateien werden benannt)" : `aus <span class="muted">(Dateien heißen „Track 01“ …)</span>`;
   const auto = s.settings.auto_record;
   $("rec-album-btn").classList.toggle("hidden", r.active || auto);

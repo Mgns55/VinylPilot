@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.2] – 2026-11-28
+### Fixed
+- Web interface: an armed recording is no longer shown as "Aufzeichnung läuft" while the turntable is off. It now reads "Automatik an · wartet auf eine Platte" (or "Wartet auf das nächste Album"), and "Nimmt auf" only while a record actually plays. The session timer is not shown for the permanent setting.
+- Stylus hours use a decimal comma.
+
 ## [0.4.1] – 2026-11-28
 ### Added
 - 3D stage: sleeve and record tilt towards the finger (phone) or the mouse (computer) and spring back when released; the sleeve's highlight follows the tilt, the record sits deeper in space than the sleeve, and both float gently on their own. Vertical swipes still scroll the page. Off with "reduce motion".
