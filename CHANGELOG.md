@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.4] – 2026-11-28
+### Added
+- System → Status shows the turntable: what it reports over USB (maker, product, USB id and speed, the bit depths, sample rates and channels it offers) next to what VinylPilot uses, and - for known models - technical data and tips. Stays visible (marked "ausgeschaltet") while the turntable is off.
+- `turntables.py`: a small model database, starting with the Sony PS-HX500 (published specifications and reviews).
+
 ## [0.4.3] – 2026-11-28
 ### Changed
 - Overview fits on one phone screen: stage and level meters only. Recording is a "Rec" status pill (bronze: armed, red and pulsing: recording; tap to open Digitalisieren).

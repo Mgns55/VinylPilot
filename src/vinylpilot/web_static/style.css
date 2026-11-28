@@ -206,6 +206,11 @@ body.playing .disc-wrap { transform: translateX(36%) translateZ(-26px); }
 .albums .s { color: var(--muted-2); font-size: 13px; }
 
 /* ---------- system ---------- */
+.tt-model { font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
+.tt-tagline { margin: 2px 0 16px; }
+.tips { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.tips li { position: relative; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+.tips li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--bronze); }
 .stat { background: linear-gradient(180deg, rgba(58,49,54,.55), rgba(44,37,41,.55)); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
 .stat .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); }

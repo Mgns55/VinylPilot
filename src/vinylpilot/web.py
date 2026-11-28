@@ -25,7 +25,8 @@ from aiohttp import web
 
 from . import __version__
 from .api import API_HOST, API_PORT
-from .devices import list_usb_capture_devices
+from .devices import capture_details, list_usb_capture_devices
+from .turntables import lookup as lookup_turntable
 
 logger = logging.getLogger("vinylpilot.web")
 
@@ -81,6 +82,8 @@ class WebApp:
         app.router.add_post("/api/update", self._update_start)
         app.router.add_static("/static/", str(STATIC), append_version=True)
         return app
+
+    _last_turntable: dict[str, Any] | None = None
 
     async def _startup(self, _app: web.Application) -> None:
         self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10))
@@ -166,7 +169,16 @@ class WebApp:
                 vid = (dev / "idVendor").read_text().strip() if (dev / "idVendor").exists() else ""
                 pid = (dev / "idProduct").read_text().strip() if (dev / "idProduct").exists() else ""
                 usb.append({"id": f"{vid}:{pid}", "name": product.read_text().strip()})
-        alsa = [{"card": d.index, "name": d.name, "device": d.alsa_name} for d in list_usb_capture_devices()]
+        devices = list_usb_capture_devices()
+        alsa = [{"card": d.index, "name": d.name, "device": d.alsa_name} for d in devices]
+        turntable = None
+        if devices:  # a VinylPilot only ever has one turntable
+            turntable = capture_details(devices[0])
+            turntable["model"] = lookup_turntable(turntable["product"], turntable["name"], turntable["card_id"])
+            turntable["connected"] = True
+            self._last_turntable = turntable
+        elif self._last_turntable:  # switched off: still show what we know about it
+            turntable = {**self._last_turntable, "connected": False}
         gw = ""
         code, out = await _run("ip", "-4", "route", "show", "default")
         if m := re.search(r"via (\S+)", out):
@@ -177,7 +189,7 @@ class WebApp:
             gw_ok = code == 0
         _, netwatch = await _run("journalctl", "-t", "vinylpilot-netwatch", "-n", "5", "--no-pager", "-o", "short-iso")
         return web.json_response({
-            "usb": usb, "alsa": alsa,
+            "usb": usb, "alsa": alsa, "turntable": turntable,
             "network": {"gateway": gw, "gateway_reachable": gw_ok, "netwatch": [
                 ln for ln in netwatch.strip().splitlines()
                 if ln and not ln.startswith("--") and "No journal" not in ln][-5:]},

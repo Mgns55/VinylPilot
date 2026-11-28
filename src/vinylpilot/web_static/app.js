@@ -62,6 +62,7 @@ function showSub(name, push = true) {
   document.querySelectorAll(".sub").forEach((s) => s.classList.toggle("hidden", s.id !== `sub-${name}`));
   if (push) history.replaceState(null, "", `#${name === "status" ? "system" : name}`);
   if (name === "diag") loadDiagnostics();
+  if (name === "status") loadTurntable();
   if (name === "update") loadUpdate();
 }
 const tap = () => navigator.vibrate?.(8);  // a light tick where supported (Android)
@@ -383,6 +384,39 @@ $("settings-form").addEventListener("submit", async (ev) => {
     poll();
   } catch (e) { flash($("settings-msg"), e.message, false); }
 });
+
+// ---------- turntable details (System -> Status) ----------
+const khz = (r) => (r / 1000).toLocaleString("de-DE") + " kHz";
+async function loadTurntable() {
+  try {
+    const d = await api("/api/diagnostics");
+    const t = d.turntable;
+    if (!t) {
+      $("tt-model").textContent = "Kein Plattenspieler erkannt";
+      $("tt-tagline").textContent = "Plattenspieler einschalten und per USB verbinden – dann erscheinen hier seine Daten.";
+      $("tt-state").textContent = ""; kv($("tt-usb"), []); $("tt-facts-wrap").classList.add("hidden");
+      return;
+    }
+    const m = t.model;
+    $("tt-model").textContent = m ? m.model : (t.product || t.name);
+    $("tt-tagline").textContent = m ? m.tagline : "Für dieses Modell sind keine technischen Daten hinterlegt.";
+    $("tt-state").innerHTML = t.connected ? `<span class="good">verbunden</span>` : "ausgeschaltet";
+    const fmt = state?.format;
+    kv($("tt-usb"), [
+      ["Erkannt als", esc([t.manufacturer, t.product || t.name].filter(Boolean).join(" "))],
+      ["USB", esc([t.usb_id, t.usb_speed].filter(Boolean).join(" · ")) || "–"],
+      ["Bietet per USB", [t.bits.length ? t.bits.join(" / ") + " Bit" : "", t.rates.map(khz).join(", "),
+        t.channels.includes(2) ? "Stereo" : t.channels.join(", ") + " Kanäle"].filter(Boolean).join(" · ")],
+      ["VinylPilot nutzt", fmt ? `${khz(fmt.sample_rate)} · ${fmt.bit_depth} Bit · Stereo` : "–"],
+      ["ALSA", esc(`hw:CARD=${t.card_id}`)],
+    ]);
+    $("tt-facts-wrap").classList.toggle("hidden", !m);
+    if (m) {
+      kv($("tt-facts"), m.facts.map(([k, v]) => [esc(k), esc(v)]));
+      $("tt-tips").innerHTML = m.tips.map((x) => `<li>${esc(x)}</li>`).join("");
+    }
+  } catch (e) { $("tt-model").textContent = "–"; $("tt-tagline").textContent = e.message; }
+}
 
 // ---------- diagnostics ----------
 async function loadDiagnostics() {
