@@ -27,9 +27,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { min-height: 100%; background:
-    radial-gradient(1200px 600px at 50% -10%, rgba(167,123,77,.10), transparent 60%),
-    linear-gradient(180deg, var(--charcoal) 0%, var(--charcoal-2) 100%) fixed var(--charcoal-2); }
+/* top edge is exactly the theme colour, so the browser bar blends in without a seam */
+html { min-height: 100%; background: linear-gradient(180deg, var(--charcoal) 0, var(--charcoal) 120px, var(--charcoal-2) 100%) fixed var(--charcoal); }
 body {
   margin: 0 auto; max-width: 1080px; min-height: 100vh; color: var(--ivory);
   padding: env(safe-area-inset-top) 24px calc(32px + var(--nav-h) + env(safe-area-inset-bottom));
@@ -45,7 +44,8 @@ header { z-index: 5; } /* keeps the phone tab bar above the content */
 /* the album's own colour, softly behind the page */
 .ambient { position: fixed; inset: -20vh -20vw auto; height: 90vh; z-index: 0; pointer-events: none;
   background-size: cover; background-position: center; filter: blur(80px) saturate(1.2); opacity: 0;
-  transition: opacity 1.2s var(--ease), background-image .6s; transform: translateZ(0); }
+  transition: opacity 1.2s var(--ease), background-image .6s; transform: translateZ(0);
+  -webkit-mask: linear-gradient(180deg, transparent 20vh, #000 45vh); mask: linear-gradient(180deg, transparent 20vh, #000 45vh); }
 .ambient.on { opacity: .28; }
 
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; color: var(--muted); }
@@ -60,9 +60,10 @@ h2 { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: u
 .top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px 0 22px; }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .logo { height: 54px; width: auto; display: block; filter: drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
-.health { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap;
-  padding: 5px 10px 5px 8px; border-radius: 999px; background: rgba(247,244,240,.05); border: 1px solid var(--line); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); flex: none; transition: background .4s; }
+/* status: a single LED; the text is only for screen readers and the tooltip */
+.health { display: inline-flex; padding: 6px; cursor: default; }
+.health #health-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted-2); flex: none; transition: background .4s; }
 .health.ok .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(157,178,135,.14); }
 .health.bad .dot { background: var(--bad); box-shadow: 0 0 0 4px rgba(194,117,106,.16); }
 body.playing .health.ok .dot { background: var(--bronze-hi); box-shadow: 0 0 0 4px rgba(201,153,106,.18); animation: breathe 1.8s ease-in-out infinite; }
@@ -250,9 +251,9 @@ body.playing .logo .vp-play { animation: vp-pulse 1.8s ease-in-out infinite; }
   :root { --nav-h: 64px; }
   body { padding-left: 16px; padding-right: 16px; }
   .top { flex-direction: column; gap: 0; padding: 18px 0 14px; }
-  .brand { flex-direction: column; gap: 10px; }
+  .brand { flex-direction: column; gap: 0; }
+  .health { position: absolute; top: 14px; right: 0; }
   .logo { height: 60px; }
-  .health { font-size: 12px; }
 
   /* bottom tab bar */
   .tabs { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; border-radius: 0; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));

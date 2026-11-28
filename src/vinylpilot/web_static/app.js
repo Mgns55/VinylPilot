@@ -114,7 +114,6 @@ function render() {
   // the record slides out of its sleeve and turns at 33 1/3 rpm
   $("np-disc").classList.toggle("spin", s.record_playing);
   setPlaying(s.record_playing);
-  $("tt-name").textContent = s.turntable.connected ? (s.turntable.name || s.turntable.device) : "kein Plattenspieler";
   const f = s.format;
   $("fmt").textContent = `${f.sample_rate / 1000} kHz · ${f.bit_depth} Bit · ${f.channels === 2 ? "Stereo" : f.channels + " Kanäle"} · ${f.codec.toUpperCase()}`;
   if (!ws) setVu(s.levels.rms, null);

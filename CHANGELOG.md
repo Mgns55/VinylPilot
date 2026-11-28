@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.6] – 2026-11-28
+### Changed
+- Status is a single LED in the top-right corner (green: ready, bronze and breathing: playing, red: service unreachable); the text remains as tooltip and for screen readers.
+- The page top is exactly the theme colour and the album glow fades out towards the top, so there is no seam below the browser bar.
+- "Now playing" no longer repeats the turntable name; only the audio format is shown.
+
 ## [0.3.5] – 2026-11-28
 ### Changed – redesigned web interface
 - Larger logo (cropped artwork), status as a small dot next to it.
