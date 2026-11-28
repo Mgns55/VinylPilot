@@ -11,6 +11,7 @@ import os
 import signal
 import time
 from pathlib import Path
+from typing import Any
 
 from aiosendspin.models.types import AudioCodec
 
@@ -51,6 +52,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--port", type=int, default=LISTEN_PORT, help=f"listen port (default: {LISTEN_PORT})")
     p.add_argument("--threshold", type=float, default=-65.0, help="signal threshold in dBFS RMS (default: -65)")
     p.add_argument("--activation", type=float, default=1.0, help="seconds above threshold before 'playing' (default: 1)")
+    p.add_argument("--idle-end", type=float, default=180.0,
+                   help="end the stream to Music Assistant after this much silence (s)")
     p.add_argument("--hold", type=float, default=10.0, help="seconds below threshold before 'stopped' (default: 10)")
     p.add_argument("--mqtt-host", help="MQTT broker; enables Home Assistant integration")
     p.add_argument("--mqtt-port", type=int, default=1883)
@@ -246,9 +249,14 @@ async def run(args: argparse.Namespace) -> None:
     # send must never stall capture (arecord would overrun), detection or recording.
     send_q: asyncio.Queue[tuple[bytes, int | None]] = asyncio.Queue(maxsize=100)  # 2 s
 
+    END = -1  # queue marker: end the stream to Music Assistant
+
     async def sender() -> None:
         while True:
             pcm, ts = await send_q.get()
+            if ts == END:
+                await source.end_stream(pcm.decode())
+                continue
             t0 = loop.time()
             try:
                 await source.feed(pcm, ts)
@@ -285,6 +293,7 @@ async def run(args: argparse.Namespace) -> None:
         clock["samples"] += capture.chunk_frames
         return ts
 
+    idle: dict[str, Any] = {"since": None, "ended": False}
     last_chunk = loop.time()
     try:
         async for pcm in capture.chunks():
@@ -298,6 +307,9 @@ async def run(args: argparse.Namespace) -> None:
                 if detector.reset():
                     logger.info("Record stopped (input lost)")
                     await source.set_signal(False)
+                if source.streaming and not send_q.full():
+                    send_q.put_nowait((b"turntable off", END))
+                idle["since"], idle["ended"] = None, True
                 recorder.feed(b"", -120.0, False)
                 if cfg.recognize:
                     recognizer.feed(b"", -120.0, False)
@@ -316,6 +328,17 @@ async def run(args: argparse.Namespace) -> None:
                 send_q.get_nowait()  # network stuck for 2 s: drop the oldest chunk
                 stalls["dropped"] += 1
             send_q.put_nowait((pcm, ts))
+            # Long silence with the stream still open (e.g. started by hand in Music
+            # Assistant, which only auto-stops inputs it started itself): end it once.
+            if detector.present:
+                idle["since"], idle["ended"] = None, False
+            elif idle["since"] is None:
+                idle["since"] = loop.time()
+            elif (not idle["ended"] and source.streaming
+                  and loop.time() - idle["since"] >= args.idle_end):
+                idle["ended"] = True
+                if not send_q.full():
+                    send_q.put_nowait((b"%d s silence" % args.idle_end, END))
             if detector.present:
                 stylus.add(capture.chunk_s)
             if cfg.recognize:

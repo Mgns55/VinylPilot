@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.4] – 2026-11-28
+### Fixed
+- "Ghost record": VinylPilot now ends its stream to Music Assistant when the turntable is switched off, and after 3 minutes of silence (`--idle-end`). Before, a Live Input started by hand in Music Assistant stayed "playing" on a dead stream - Music Assistant kept poking the speakers (Sonos flapping between playing and idle) and showed the turntable as the source although the speakers had long moved on. Music Assistant only auto-stops inputs it started itself. A new start from the server (autostart when the needle goes down, or Play in Music Assistant) opens a fresh stream.
+
 ## [0.3.3] – 2026-11-27
 ### Changed
 - Mobile layout of the web interface: larger logo; all six tabs visible as a 3 x 2 segmented control; status pills in one line with short labels (Spieler, Platte, Stream, MA, HA); record/cover centred at up to 300 px with centred track info; full-width buttons; key/value lists stacked; safe-area padding for iPhones.

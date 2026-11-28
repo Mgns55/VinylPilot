@@ -22,7 +22,7 @@ from aiosendspin.noise import FileClientPairingStore  # noqa: E402
 from aiosendspin.noise.keys import Identity, generate_psk, psk_id_for  # noqa: E402
 from aiosendspin.noise.trust_store import InMemoryServerPairingStore, PairingPsk  # noqa: E402
 from aiosendspin.server.roles.source import SourceStreamStartedEvent  # noqa: E402
-from aiosendspin.server.roles.source.events import SourceSignalChangedEvent  # noqa: E402
+from aiosendspin.server.roles.source.events import SourceSignalChangedEvent, SourceStreamEndedEvent  # noqa: E402
 from aiosendspin.server.server import SendspinServer  # noqa: E402
 
 from vinylpilot.sendspin_source import SendspinSource, load_identity  # noqa: E402
@@ -105,6 +105,20 @@ async def test_source_pairs_streams_and_reports_signal(tmp_path, codec):
         assert any(
             isinstance(e, SourceSignalChangedEvent) and e.signal is SignalState.PRESENT for e in events
         )
+
+        # VinylPilot ends the stream itself (turntable off / long silence) ...
+        await source.end_stream("test")
+        assert not source.streaming
+        async with asyncio.timeout(5):
+            while not any(isinstance(e, SourceStreamEndedEvent) for e in events):
+                await asyncio.sleep(0.02)
+        # ... and does not reopen it on its own: only a new start from the server does.
+        await asyncio.sleep(0.3)
+        assert not source.streaming
+        role.request_start()
+        async with asyncio.timeout(10):
+            while not source.streaming:
+                await asyncio.sleep(0.02)
 
         # Abrupt server loss mid-stream must not end VinylPilot.
         await ts.close()

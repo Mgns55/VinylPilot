@@ -239,5 +239,21 @@ class SendspinSource:
                 logger.warning("Stream interrupted (%s: %s)", type(err).__name__, err)
                 self._capture = None
 
+    async def end_stream(self, reason: str) -> None:
+        """End our stream to Music Assistant (turntable off, long silence).
+
+        Without this, Music Assistant keeps a manually started Live Input "playing" on a
+        dead stream and keeps poking the speakers. A new start from the server (autostart
+        when the needle goes down, or Play in Music Assistant) opens a fresh stream.
+        """
+        capture, self._capture = self._capture, None
+        if capture is None:
+            return
+        try:
+            await capture.stop()
+            logger.info("Streaming ended (%s)", reason)
+        except Exception as err:  # noqa: BLE001
+            logger.warning("Could not end stream cleanly (%s: %s)", type(err).__name__, err)
+
     def now_us(self) -> int | None:
         return self._client.now_us() if self._client is not None else None
