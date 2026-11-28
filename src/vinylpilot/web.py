@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import mimetypes
 import hmac
 import logging
 import os
@@ -32,6 +33,7 @@ INSTALL_DIR = Path(os.environ.get("VINYLPILOT_INSTALL_DIR", "/opt/vinylpilot"))
 UPDATE_UNIT = "vinylpilot-update.service"
 DEFAULT_UPDATE_S = 75  # typical on a Pi Zero 2 W without dependency changes
 STATIC = resources.files("vinylpilot") / "web_static"
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 async def _run(*cmd: str, timeout: float = 15) -> tuple[int, str]:

@@ -2,93 +2,113 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#251F23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VinylPilot">
 <title>VinylPilot</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<div class="ambient" id="ambient" aria-hidden="true"></div>
+
 <header class="top">
   <div class="brand">
-    <svg xmlns="http://www.w3.org/2000/svg" class="logo" viewBox="0 0 858 250" role="img" aria-label="VinylPilot"><g transform="translate(28 53) scale(.38)"><g transform="translate(-320 -248)"><path fill="#F7F4F0" d="M320 249 H434 L520 403 L597 248 H720 C805 248 866 305 866 391 C866 478 805 537 720 537 H674 L631 623 H553 L628 465 H713 C746 465 771 438 771 404 C771 369 745 341 712 341 C685 341 665 352 651 379 L526 622 H515 Z"/><path class="vp-arc" d="M627 318 C663 286 709 275 753 289 C804 305 843 368 825 429" fill="none" stroke="#B7AEB2" stroke-width="5.5" stroke-linecap="round" opacity=".8"><animateTransform id="vp-spin" attributeName="transform" type="rotate" from="0 712 404" to="360 712 404" dur="1.8s" begin="indefinite" repeatCount="indefinite"/></path><path class="vp-play" fill="#A77B4D" d="M686 378 Q686 370 694 374 L737 400 Q744 405 737 410 L694 436 Q686 440 686 431 Z"/></g></g><g transform="translate(260 117) scale(1)"><g fill="#F7F4F0"><path transform="translate(0.0000 0) scale(0.052734 -0.052734)" d="M532 0H924L1436 1490H1105L872 765C829 623 783 463 731 280C677 463 630 623 585 765L344 1490H9Z"/><path transform="translate(72.1012 0) scale(0.052734 -0.052734)" d="M104 0H399V1056H104ZM251 1189C348 1189 419 1256 419 1346C419 1436 348 1503 251 1503C154 1503 83 1436 83 1346C83 1256 154 1189 251 1189Z"/><path transform="translate(94.5266 0) scale(0.052734 -0.052734)" d="M399 587C399 751 484 824 606 824C729 824 800 749 800 607V0H1094V661C1094 928 949 1078 724 1078C572 1078 465 1010 394 890V1056H104V0H399Z"/><path transform="translate(153.6551 0) scale(0.052734 -0.052734)" d="M130 -418H325C489 -418 591 -339 658 -163L1123 1056H817L639 534C614 459 591 382 568 306C546 382 522 458 498 534L321 1056H12L418 4L389 -73C361 -154 334 -185 264 -185H130Z"/><path transform="translate(209.3559 0) scale(0.052734 -0.052734)" d="M399 1490H104V0H399Z"/><path transform="translate(231.7813 0) scale(0.052734 -0.052734)" d="M111 0H419V512H695C1030 512 1244 701 1244 1001C1244 1301 1034 1490 699 1490H111ZM419 770V1232H679C842 1232 943 1143 943 1001C943 859 842 770 679 770Z"/><path transform="translate(295.8668 0) scale(0.052734 -0.052734)" d="M104 0H399V1056H104ZM251 1189C348 1189 419 1256 419 1346C419 1436 348 1503 251 1503C154 1503 83 1436 83 1346C83 1256 154 1189 251 1189Z"/><path transform="translate(318.2922 0) scale(0.052734 -0.052734)" d="M399 1490H104V0H399Z"/><path transform="translate(340.7176 0) scale(0.052734 -0.052734)" d="M594 -24C915 -24 1131 196 1131 527C1131 858 915 1080 594 1080C274 1080 58 858 58 527C58 196 274 -24 594 -24ZM594 215C451 215 355 331 355 527C355 724 452 841 594 841C737 841 834 724 834 527C834 331 738 215 594 215Z"/><path transform="translate(399.3187 0) scale(0.052734 -0.052734)" d="M711 1056H495V1344H200V1056H18V825H200V280C200 88 307 0 539 0H711V231H598C518 231 495 254 495 326V825H711Z"/></g><g transform="translate(-44.59750976562489 62)" fill="#C4BBC0"><path transform="translate(0.0000 0) scale(0.017090 -0.017090)" d="M52 0H254L398 416H1012L1161 0H1361L813 1490H593ZM456 582 561 884C593 976 639 1118 702 1338C765 1122 809 984 845 884L953 582Z"/><path transform="translate(26.3479 0) scale(0.017090 -0.017090)" d="M338 670C338 861 459 970 620 970C776 970 872 867 872 695V0H1052V710C1052 993 900 1132 674 1132C524 1132 404 1069 332 911L331 1118H158V0H338Z"/><path transform="translate(49.2267 0) scale(0.017090 -0.017090)" d="M471 -26C660 -26 765 73 803 152H815V0H992V737C992 1086 723 1132 573 1132C400 1132 208 1070 122 867L295 810C330 888 417 974 578 974C733 974 812 894 812 755V749C812 666 724 672 525 647C318 621 90 574 90 318C90 98 259 -26 471 -26ZM502 133C368 133 271 193 271 309C271 436 386 478 517 495C586 504 782 524 812 559V404C812 267 701 133 502 133Z"/><path transform="translate(71.0800 0) scale(0.017090 -0.017090)" d="M338 1490H158V0H338Z"/><path transform="translate(81.7565 0) scale(0.017090 -0.017090)" d="M613 -24C918 -24 1124 207 1124 552C1124 902 918 1132 613 1132C309 1132 104 902 104 552C104 207 309 -24 613 -24ZM613 137C390 137 287 332 287 552C287 775 390 971 613 971C839 971 942 774 942 552C942 332 839 137 613 137Z"/><path transform="translate(104.9429 0) scale(0.017090 -0.017090)" d="M611 -442C883 -442 1098 -318 1098 -29V1118H923V939H906C868 999 796 1132 580 1132C301 1132 104 910 104 564C104 213 308 18 576 18C792 18 863 141 901 205H918V-19C918 -203 789 -285 611 -285C414 -285 344 -185 297 -120L151 -214C220 -337 363 -442 611 -442ZM606 178C396 178 287 338 287 568C287 791 393 971 606 971C812 971 920 805 920 568C920 324 809 178 606 178Z"/><path transform="translate(140.6515 0) scale(0.017090 -0.017090)" d="M158 0H338V704C338 882 457 974 588 974C714 974 807 891 807 767V0H987V730C987 871 1079 974 1230 974C1350 974 1456 910 1456 749V0H1636V754C1636 1013 1478 1138 1284 1138C1122 1138 985 1051 932 910C892 1048 794 1138 647 1138C515 1138 389 1064 334 913L333 1118H158Z"/><path transform="translate(173.5106 0) scale(0.017090 -0.017090)" d="M537 -14C684 -14 806 46 879 209V0H1053V1118H872V448C872 257 751 148 591 148C435 148 338 251 338 423V1118H158V408C158 125 311 -14 537 -14Z"/><path transform="translate(196.4064 0) scale(0.017090 -0.017090)" d="M538 -24C800 -24 979 119 979 315C979 468 884 569 681 617L512 657C381 688 324 734 324 817C324 910 424 979 557 979C701 979 764 901 795 821L958 863C907 1020 786 1132 556 1132C318 1132 142 998 142 806C142 649 239 549 442 501L628 457C738 431 792 380 792 303C792 211 692 134 536 134C402 134 311 189 279 312L108 271C148 78 308 -24 538 -24Z"/><path transform="translate(217.0806 0) scale(0.017090 -0.017090)" d="M158 0H338V1118H158ZM249 1301C318 1301 375 1354 375 1420C375 1486 318 1539 249 1539C181 1539 124 1486 124 1420C124 1354 181 1301 249 1301Z"/><path transform="translate(227.7571 0) scale(0.017090 -0.017090)" d="M613 -24C832 -24 1010 95 1070 294L898 343C865 222 763 137 613 137C390 137 287 332 287 552C287 775 390 971 613 971C760 971 860 889 893 774L1066 823C1005 1018 829 1132 613 1132C309 1132 104 902 104 552C104 207 309 -24 613 -24Z"/><path transform="translate(249.9522 0) scale(0.017090 -0.017090)" d="M295 -13C370 -13 430 47 430 122C430 197 370 257 295 257C220 257 160 197 160 122C160 47 220 -13 295 -13Z"/><path transform="translate(274.2790 0) scale(0.017090 -0.017090)" d="M645 0C1099 0 1356 282 1356 748C1356 1210 1099 1490 664 1490H180V0ZM370 168V1322H651C996 1322 1172 1106 1172 748C1172 386 996 168 633 168Z"/><path transform="translate(301.7378 0) scale(0.017090 -0.017090)" d="M158 0H338V1118H158ZM249 1301C318 1301 375 1354 375 1420C375 1486 318 1539 249 1539C181 1539 124 1486 124 1420C124 1354 181 1301 249 1301Z"/><path transform="translate(312.4144 0) scale(0.017090 -0.017090)" d="M611 -442C883 -442 1098 -318 1098 -29V1118H923V939H906C868 999 796 1132 580 1132C301 1132 104 910 104 564C104 213 308 18 576 18C792 18 863 141 901 205H918V-19C918 -203 789 -285 611 -285C414 -285 344 -185 297 -120L151 -214C220 -337 363 -442 611 -442ZM606 178C396 178 287 338 287 568C287 791 393 971 606 971C812 971 920 805 920 568C920 324 809 178 606 178Z"/><path transform="translate(336.0792 0) scale(0.017090 -0.017090)" d="M158 0H338V1118H158ZM249 1301C318 1301 375 1354 375 1420C375 1486 318 1539 249 1539C181 1539 124 1486 124 1420C124 1354 181 1301 249 1301Z"/><path transform="translate(346.7558 0) scale(0.017090 -0.017090)" d="M598 1118H368V1384H188V1118H20V964H188V276C188 93 302 -14 495 -14C541 -14 592 -7 629 6L592 158C562 152 523 146 500 146C405 146 368 190 368 290V964H598Z"/><path transform="translate(360.4060 0) scale(0.017090 -0.017090)" d="M471 -26C660 -26 765 73 803 152H815V0H992V737C992 1086 723 1132 573 1132C400 1132 208 1070 122 867L295 810C330 888 417 974 578 974C733 974 812 894 812 755V749C812 666 724 672 525 647C318 621 90 574 90 318C90 98 259 -26 471 -26ZM502 133C368 133 271 193 271 309C271 436 386 478 517 495C586 504 782 524 812 559V404C812 267 701 133 502 133Z"/><path transform="translate(382.2593 0) scale(0.017090 -0.017090)" d="M338 1490H158V0H338Z"/><path transform="translate(404.9796 0) scale(0.017090 -0.017090)" d="M538 -24C800 -24 979 119 979 315C979 468 884 569 681 617L512 657C381 688 324 734 324 817C324 910 424 979 557 979C701 979 764 901 795 821L958 863C907 1020 786 1132 556 1132C318 1132 142 998 142 806C142 649 239 549 442 501L628 457C738 431 792 380 792 303C792 211 692 134 536 134C402 134 311 189 279 312L108 271C148 78 308 -24 538 -24Z"/><path transform="translate(425.6537 0) scale(0.017090 -0.017090)" d="M613 -24C918 -24 1124 207 1124 552C1124 902 918 1132 613 1132C309 1132 104 902 104 552C104 207 309 -24 613 -24ZM613 137C390 137 287 332 287 552C287 775 390 971 613 971C839 971 942 774 942 552C942 332 839 137 613 137Z"/><path transform="translate(448.8400 0) scale(0.017090 -0.017090)" d="M537 -14C684 -14 806 46 879 209V0H1053V1118H872V448C872 257 751 148 591 148C435 148 338 251 338 423V1118H158V408C158 125 311 -14 537 -14Z"/><path transform="translate(471.7358 0) scale(0.017090 -0.017090)" d="M338 670C338 861 459 970 620 970C776 970 872 867 872 695V0H1052V710C1052 993 900 1132 674 1132C524 1132 404 1069 332 911L331 1118H158V0H338Z"/><path transform="translate(494.6146 0) scale(0.017090 -0.017090)" d="M577 -24C790 -24 865 111 902 173H922V0H1096V1490H916V939H902C865 998 796 1132 578 1132C299 1132 104 910 104 556C104 200 298 -24 577 -24ZM604 137C395 137 287 323 287 558C287 790 392 971 604 971C810 971 918 805 918 558C918 309 807 137 604 137Z"/><path transform="translate(518.2452 0) scale(0.017090 -0.017090)" d="M295 -13C370 -13 430 47 430 122C430 197 370 257 295 257C220 257 160 197 160 122C160 47 220 -13 295 -13Z"/></g></g></svg>
-    <span class="subtitle">Nordparklab · Audio Systems</span>
+    <svg xmlns="http://www.w3.org/2000/svg" class="logo" viewBox="18 28 732 176" role="img" aria-label="VinylPilot"><g transform="translate(28 53) scale(.38)"><g transform="translate(-320 -248)"><path fill="#F7F4F0" d="M320 249 H434 L520 403 L597 248 H720 C805 248 866 305 866 391 C866 478 805 537 720 537 H674 L631 623 H553 L628 465 H713 C746 465 771 438 771 404 C771 369 745 341 712 341 C685 341 665 352 651 379 L526 622 H515 Z"/><path class="vp-arc" d="M627 318 C663 286 709 275 753 289 C804 305 843 368 825 429" fill="none" stroke="#B7AEB2" stroke-width="5.5" stroke-linecap="round" opacity=".8"><animateTransform id="vp-spin" attributeName="transform" type="rotate" from="0 712 404" to="360 712 404" dur="1.8s" begin="indefinite" repeatCount="indefinite"/></path><path class="vp-play" fill="#A77B4D" d="M686 378 Q686 370 694 374 L737 400 Q744 405 737 410 L694 436 Q686 440 686 431 Z"/></g></g><g transform="translate(260 117) scale(1)"><g fill="#F7F4F0"><path transform="translate(0.0000 0) scale(0.052734 -0.052734)" d="M532 0H924L1436 1490H1105L872 765C829 623 783 463 731 280C677 463 630 623 585 765L344 1490H9Z"/><path transform="translate(72.1012 0) scale(0.052734 -0.052734)" d="M104 0H399V1056H104ZM251 1189C348 1189 419 1256 419 1346C419 1436 348 1503 251 1503C154 1503 83 1436 83 1346C83 1256 154 1189 251 1189Z"/><path transform="translate(94.5266 0) scale(0.052734 -0.052734)" d="M399 587C399 751 484 824 606 824C729 824 800 749 800 607V0H1094V661C1094 928 949 1078 724 1078C572 1078 465 1010 394 890V1056H104V0H399Z"/><path transform="translate(153.6551 0) scale(0.052734 -0.052734)" d="M130 -418H325C489 -418 591 -339 658 -163L1123 1056H817L639 534C614 459 591 382 568 306C546 382 522 458 498 534L321 1056H12L418 4L389 -73C361 -154 334 -185 264 -185H130Z"/><path transform="translate(209.3559 0) scale(0.052734 -0.052734)" d="M399 1490H104V0H399Z"/><path transform="translate(231.7813 0) scale(0.052734 -0.052734)" d="M111 0H419V512H695C1030 512 1244 701 1244 1001C1244 1301 1034 1490 699 1490H111ZM419 770V1232H679C842 1232 943 1143 943 1001C943 859 842 770 679 770Z"/><path transform="translate(295.8668 0) scale(0.052734 -0.052734)" d="M104 0H399V1056H104ZM251 1189C348 1189 419 1256 419 1346C419 1436 348 1503 251 1503C154 1503 83 1436 83 1346C83 1256 154 1189 251 1189Z"/><path transform="translate(318.2922 0) scale(0.052734 -0.052734)" d="M399 1490H104V0H399Z"/><path transform="translate(340.7176 0) scale(0.052734 -0.052734)" d="M594 -24C915 -24 1131 196 1131 527C1131 858 915 1080 594 1080C274 1080 58 858 58 527C58 196 274 -24 594 -24ZM594 215C451 215 355 331 355 527C355 724 452 841 594 841C737 841 834 724 834 527C834 331 738 215 594 215Z"/><path transform="translate(399.3187 0) scale(0.052734 -0.052734)" d="M711 1056H495V1344H200V1056H18V825H200V280C200 88 307 0 539 0H711V231H598C518 231 495 254 495 326V825H711Z"/></g><g transform="translate(-44.59750976562489 62)" fill="#C4BBC0"><path transform="translate(0.0000 0) scale(0.017090 -0.017090)" d="M52 0H254L398 416H1012L1161 0H1361L813 1490H593ZM456 582 561 884C593 976 639 1118 702 1338C765 1122 809 984 845 884L953 582Z"/><path transform="translate(26.3479 0) scale(0.017090 -0.017090)" d="M338 670C338 861 459 970 620 970C776 970 872 867 872 695V0H1052V710C1052 993 900 1132 674 1132C524 1132 404 1069 332 911L331 1118H158V0H338Z"/><path transform="translate(49.2267 0) scale(0.017090 -0.017090)" d="M471 -26C660 -26 765 73 803 152H815V0H992V737C992 1086 723 1132 573 1132C400 1132 208 1070 122 867L295 810C330 888 417 974 578 974C733 974 812 894 812 755V749C812 666 724 672 525 647C318 621 90 574 90 318C90 98 259 -26 471 -26ZM502 133C368 133 271 193 271 309C271 436 386 478 517 495C586 504 782 524 812 559V404C812 267 701 133 502 133Z"/><path transform="translate(71.0800 0) scale(0.017090 -0.017090)" d="M338 1490H158V0H338Z"/><path transform="translate(81.7565 0) scale(0.017090 -0.017090)" d="M613 -24C918 -24 1124 207 1124 552C1124 902 918 1132 613 1132C309 1132 104 902 104 552C104 207 309 -24 613 -24ZM613 137C390 137 287 332 287 552C287 775 390 971 613 971C839 971 942 774 942 552C942 332 839 137 613 137Z"/><path transform="translate(104.9429 0) scale(0.017090 -0.017090)" d="M611 -442C883 -442 1098 -318 1098 -29V1118H923V939H906C868 999 796 1132 580 1132C301 1132 104 910 104 564C104 213 308 18 576 18C792 18 863 141 901 205H918V-19C918 -203 789 -285 611 -285C414 -285 344 -185 297 -120L151 -214C220 -337 363 -442 611 -442ZM606 178C396 178 287 338 287 568C287 791 393 971 606 971C812 971 920 805 920 568C920 324 809 178 606 178Z"/><path transform="translate(140.6515 0) scale(0.017090 -0.017090)" d="M158 0H338V704C338 882 457 974 588 974C714 974 807 891 807 767V0H987V730C987 871 1079 974 1230 974C1350 974 1456 910 1456 749V0H1636V754C1636 1013 1478 1138 1284 1138C1122 1138 985 1051 932 910C892 1048 794 1138 647 1138C515 1138 389 1064 334 913L333 1118H158Z"/><path transform="translate(173.5106 0) scale(0.017090 -0.017090)" d="M537 -14C684 -14 806 46 879 209V0H1053V1118H872V448C872 257 751 148 591 148C435 148 338 251 338 423V1118H158V408C158 125 311 -14 537 -14Z"/><path transform="translate(196.4064 0) scale(0.017090 -0.017090)" d="M538 -24C800 -24 979 119 979 315C979 468 884 569 681 617L512 657C381 688 324 734 324 817C324 910 424 979 557 979C701 979 764 901 795 821L958 863C907 1020 786 1132 556 1132C318 1132 142 998 142 806C142 649 239 549 442 501L628 457C738 431 792 380 792 303C792 211 692 134 536 134C402 134 311 189 279 312L108 271C148 78 308 -24 538 -24Z"/><path transform="translate(217.0806 0) scale(0.017090 -0.017090)" d="M158 0H338V1118H158ZM249 1301C318 1301 375 1354 375 1420C375 1486 318 1539 249 1539C181 1539 124 1486 124 1420C124 1354 181 1301 249 1301Z"/><path transform="translate(227.7571 0) scale(0.017090 -0.017090)" d="M613 -24C832 -24 1010 95 1070 294L898 343C865 222 763 137 613 137C390 137 287 332 287 552C287 775 390 971 613 971C760 971 860 889 893 774L1066 823C1005 1018 829 1132 613 1132C309 1132 104 902 104 552C104 207 309 -24 613 -24Z"/><path transform="translate(249.9522 0) scale(0.017090 -0.017090)" d="M295 -13C370 -13 430 47 430 122C430 197 370 257 295 257C220 257 160 197 160 122C160 47 220 -13 295 -13Z"/><path transform="translate(274.2790 0) scale(0.017090 -0.017090)" d="M645 0C1099 0 1356 282 1356 748C1356 1210 1099 1490 664 1490H180V0ZM370 168V1322H651C996 1322 1172 1106 1172 748C1172 386 996 168 633 168Z"/><path transform="translate(301.7378 0) scale(0.017090 -0.017090)" d="M158 0H338V1118H158ZM249 1301C318 1301 375 1354 375 1420C375 1486 318 1539 249 1539C181 1539 124 1486 124 1420C124 1354 181 1301 249 1301Z"/><path transform="translate(312.4144 0) scale(0.017090 -0.017090)" d="M611 -442C883 -442 1098 -318 1098 -29V1118H923V939H906C868 999 796 1132 580 1132C301 1132 104 910 104 564C104 213 308 18 576 18C792 18 863 141 901 205H918V-19C918 -203 789 -285 611 -285C414 -285 344 -185 297 -120L151 -214C220 -337 363 -442 611 -442ZM606 178C396 178 287 338 287 568C287 791 393 971 606 971C812 971 920 805 920 568C920 324 809 178 606 178Z"/><path transform="translate(336.0792 0) scale(0.017090 -0.017090)" d="M158 0H338V1118H158ZM249 1301C318 1301 375 1354 375 1420C375 1486 318 1539 249 1539C181 1539 124 1486 124 1420C124 1354 181 1301 249 1301Z"/><path transform="translate(346.7558 0) scale(0.017090 -0.017090)" d="M598 1118H368V1384H188V1118H20V964H188V276C188 93 302 -14 495 -14C541 -14 592 -7 629 6L592 158C562 152 523 146 500 146C405 146 368 190 368 290V964H598Z"/><path transform="translate(360.4060 0) scale(0.017090 -0.017090)" d="M471 -26C660 -26 765 73 803 152H815V0H992V737C992 1086 723 1132 573 1132C400 1132 208 1070 122 867L295 810C330 888 417 974 578 974C733 974 812 894 812 755V749C812 666 724 672 525 647C318 621 90 574 90 318C90 98 259 -26 471 -26ZM502 133C368 133 271 193 271 309C271 436 386 478 517 495C586 504 782 524 812 559V404C812 267 701 133 502 133Z"/><path transform="translate(382.2593 0) scale(0.017090 -0.017090)" d="M338 1490H158V0H338Z"/><path transform="translate(404.9796 0) scale(0.017090 -0.017090)" d="M538 -24C800 -24 979 119 979 315C979 468 884 569 681 617L512 657C381 688 324 734 324 817C324 910 424 979 557 979C701 979 764 901 795 821L958 863C907 1020 786 1132 556 1132C318 1132 142 998 142 806C142 649 239 549 442 501L628 457C738 431 792 380 792 303C792 211 692 134 536 134C402 134 311 189 279 312L108 271C148 78 308 -24 538 -24Z"/><path transform="translate(425.6537 0) scale(0.017090 -0.017090)" d="M613 -24C918 -24 1124 207 1124 552C1124 902 918 1132 613 1132C309 1132 104 902 104 552C104 207 309 -24 613 -24ZM613 137C390 137 287 332 287 552C287 775 390 971 613 971C839 971 942 774 942 552C942 332 839 137 613 137Z"/><path transform="translate(448.8400 0) scale(0.017090 -0.017090)" d="M537 -14C684 -14 806 46 879 209V0H1053V1118H872V448C872 257 751 148 591 148C435 148 338 251 338 423V1118H158V408C158 125 311 -14 537 -14Z"/><path transform="translate(471.7358 0) scale(0.017090 -0.017090)" d="M338 670C338 861 459 970 620 970C776 970 872 867 872 695V0H1052V710C1052 993 900 1132 674 1132C524 1132 404 1069 332 911L331 1118H158V0H338Z"/><path transform="translate(494.6146 0) scale(0.017090 -0.017090)" d="M577 -24C790 -24 865 111 902 173H922V0H1096V1490H916V939H902C865 998 796 1132 578 1132C299 1132 104 910 104 556C104 200 298 -24 577 -24ZM604 137C395 137 287 323 287 558C287 790 392 971 604 971C810 971 918 805 918 558C918 309 807 137 604 137Z"/><path transform="translate(518.2452 0) scale(0.017090 -0.017090)" d="M295 -13C370 -13 430 47 430 122C430 197 370 257 295 257C220 257 160 197 160 122C160 47 220 -13 295 -13Z"/></g></g></svg>
+    <span class="health" id="health" title="verbinde …"><span class="dot"></span><span id="health-text">verbinde …</span></span>
   </div>
-  <div class="health" id="health"><span class="dot"></span><span id="health-text">verbinde …</span></div>
+  <nav class="tabs" id="tabs" aria-label="Bereiche">
+    <button data-tab="overview" class="active">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 5.2a6.8 6.8 0 0 1 6.8 6.8" opacity=".55"/></svg>
+      <span>Übersicht</span></button>
+    <button data-tab="record">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0-4.2-4.2M12 14.5l4.2-4.2"/><path d="M4 15.5v2.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-2.2"/></svg>
+      <span>Digitalisieren</span></button>
+    <button data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9m4 0h1M5 12h3m4 0h7M5 18h11m4 0h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      <span>Einstellungen</span></button>
+    <button data-tab="system">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h3.6l2.4-6 4.4 12 2.4-6h4.2"/></svg>
+      <span>System</span><i class="badge hidden" id="update-badge"></i></button>
+  </nav>
 </header>
-
-<nav class="tabs" id="tabs">
-  <button data-tab="overview" class="active">Übersicht</button>
-  <button data-tab="record">Digitalisieren</button>
-  <button data-tab="system">System</button>
-  <button data-tab="settings">Einstellungen</button>
-  <button data-tab="diag">Diagnose</button>
-  <button data-tab="update">Update<span class="badge hidden" id="update-badge"></span></button>
-</nav>
 
 <main>
 <!-- ÜBERSICHT -->
 <section class="tab" id="tab-overview">
-  <div class="chips" id="chips"></div>
+  <article class="stage" id="stage">
+    <div class="stage-bg" id="stage-bg"></div>
+    <div class="deck" id="deck">
+      <div class="disc-wrap"><img class="disc" id="np-disc" src="/static/vinyl.svg" alt=""></div>
+      <div class="sleeve" id="sleeve">
+        <img id="np-cover" alt="">
+        <img class="sleeve-mark" src="/static/monogram.svg" alt="">
+      </div>
+    </div>
+    <div class="np">
+      <div class="eyebrow" id="np-eyebrow">Läuft gerade</div>
+      <h1 class="np-title" id="np-title">—</h1>
+      <div class="np-artist" id="np-artist"></div>
+      <div class="np-album" id="np-album"></div>
+    </div>
+    <ul class="status" id="chips" aria-label="Status"></ul>
+    <div class="np-meta"><span id="tt-name">—</span><span class="sep">·</span><span id="fmt">—</span></div>
+  </article>
 
   <div class="grid two">
-    <article class="panel nowplaying">
-      <img id="np-cover" src="/static/vinyl.svg" alt="" class="cover">
-      <div class="np-text">
-        <div class="eyebrow">Läuft gerade</div>
-        <div class="np-title" id="np-title">—</div>
-        <div class="np-artist" id="np-artist"></div>
-        <div class="np-album" id="np-album"></div>
-        <div class="np-meta"><span id="tt-name">—</span><span class="sep">·</span><span id="fmt">—</span></div>
-      </div>
-    </article>
-
     <article class="panel">
-      <div class="panel-head"><h2>Eingang</h2></div>
+      <div class="panel-head"><h2>Eingang</h2><span class="muted small">L · R</span></div>
       <div class="vu" id="vu-l"><span class="ch">L</span><div class="bar"><div class="fill"></div><div class="peak"></div></div></div>
       <div class="vu" id="vu-r"><span class="ch">R</span><div class="bar"><div class="fill"></div><div class="peak"></div></div></div>
     </article>
+
+    <article class="panel stylus">
+      <div class="ring">
+        <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="track" cx="40" cy="40" r="34"/><circle class="val" id="stylus-ring" cx="40" cy="40" r="34" pathLength="100"/></svg>
+        <div class="ring-text"><span id="stylus-hours">–</span><small>h</small></div>
+      </div>
+      <div class="stylus-text">
+        <h2>Nadel</h2>
+        <p class="muted">von <span id="stylus-life">–</span> h Lebensdauer<br><span class="small" id="stylus-since"></span></p>
+        <button class="ghost small-btn" id="stylus-reset">Neue Nadel eingesetzt</button>
+      </div>
+    </article>
   </div>
 
-  <div class="grid two">
-    <article class="panel">
-      <div class="panel-head"><h2>Nadel</h2><span class="muted small" id="stylus-since"></span></div>
-      <div class="big"><span id="stylus-hours">–</span><span class="unit"> h</span><span class="muted"> von <span id="stylus-life">–</span> h</span></div>
-      <div class="progress"><div id="stylus-bar"></div></div>
-      <div class="row end"><button class="ghost" id="stylus-reset">Neue Nadel eingesetzt</button></div>
-    </article>
-    <article class="panel">
-      <div class="panel-head"><h2>Digitalisieren</h2></div>
-      <div id="rec-mini" class="muted">–</div>
-      <div class="row end"><button class="ghost" data-goto="record">Öffnen</button></div>
-    </article>
-  </div>
+  <article class="panel rec-card" data-goto="record" role="button" tabindex="0">
+    <div class="rec-icon" id="rec-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0-4.2-4.2M12 14.5l4.2-4.2"/><path d="M4 15.5v2.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-2.2"/></svg></div>
+    <div class="rec-text"><h2>Digitalisieren</h2><div id="rec-mini" class="muted">–</div></div>
+    <span class="chev" aria-hidden="true">›</span>
+  </article>
 </section>
 
 <!-- DIGITALISIEREN -->
 <section class="tab hidden" id="tab-record">
   <article class="panel">
-    <div class="panel-head"><h2>Platte auf die Synology digitalisieren</h2></div>
+    <div class="panel-head"><h2>Auf die Synology digitalisieren</h2></div>
     <p class="muted">Jedes Lied wird eine eigene Datei, abgelegt als <code>Interpret/Album/Nr - Titel.flac</code>.
       Lieder, die schon digitalisiert sind, werden automatisch übersprungen.</p>
+    <label class="switch auto-switch"><input type="checkbox" id="rec-auto"><span></span>Alle Alben automatisch aufzeichnen
+      <span class="hint">Dauerhaft: Jede aufgelegte Platte wird digitalisiert, auch nach langen Pausen und Neustarts.</span></label>
     <dl class="kv">
-      <dt>Ziel</dt><dd id="rec-target">–</dd>
       <dt>Status</dt><dd id="rec-state">–</dd>
       <dt>Modus</dt><dd id="rec-mode">–</dd>
       <dt>Album</dt><dd id="rec-album">–</dd>
       <dt>Laufzeit</dt><dd id="rec-elapsed">–</dd>
       <dt>Aktuelles Lied</dt><dd id="rec-track">–</dd>
       <dt>Titelerkennung</dt><dd id="rec-recognize">–</dd>
+      <dt>Ziel</dt><dd id="rec-target" class="muted">–</dd>
     </dl>
     <div class="row">
       <button class="primary" id="rec-album-btn" title="Hält nach dem Album automatisch an">Nächstes Album aufzeichnen</button>
       <button class="danger hidden" id="rec-stop">Aufnahme beenden</button>
       <span class="msg" id="rec-msg"></span>
     </div>
-    <label class="switch auto-switch"><input type="checkbox" id="rec-auto"><span></span>Alle Alben automatisch aufzeichnen
-      <span class="hint">Dauerhaft: Jede aufgelegte Platte wird digitalisiert, auch nach langen Pausen und Neustarts.
-        Schon vorhandene Lieder werden übersprungen.</span></label>
     <p class="muted small" id="rec-hint"></p>
   </article>
   <article class="panel">
@@ -98,14 +118,6 @@
       <div class="panel-head" style="margin-top:16px"><h2>Übersprungen (schon vorhanden)</h2></div>
       <ul class="files" id="rec-skipped"></ul>
     </div>
-  </article>
-</section>
-
-<!-- SYSTEM -->
-<section class="tab hidden" id="tab-system">
-  <div class="grid four" id="sys-cards"></div>
-  <article class="panel">
-    <dl class="kv" id="sys-kv"></dl>
   </article>
 </section>
 
@@ -142,44 +154,59 @@
   </article>
 </section>
 
-<!-- DIAGNOSE -->
-<section class="tab hidden" id="tab-diag">
-  <div class="grid two">
-    <article class="panel"><div class="panel-head"><h2>USB-Geräte</h2></div><ul class="list" id="diag-usb"></ul></article>
-    <article class="panel"><div class="panel-head"><h2>Aufnahmegeräte (ALSA)</h2></div><ul class="list" id="diag-alsa"></ul></article>
+<!-- SYSTEM -->
+<section class="tab hidden" id="tab-system">
+  <div class="segmented" id="subtabs" role="tablist">
+    <button data-sub="status" class="active">Status</button>
+    <button data-sub="diag">Diagnose</button>
+    <button data-sub="update">Update<i class="badge hidden" id="update-badge-2"></i></button>
   </div>
-  <article class="panel"><div class="panel-head"><h2>Netzwerk &amp; Dienste</h2></div><dl class="kv" id="diag-net"></dl></article>
-  <article class="panel" id="netfail-panel" hidden>
-    <div class="panel-head"><h2>Letzte WLAN-Ausfälle</h2></div>
-    <p class="muted small">Momentaufnahmen des WLAN-Wächters, auch über Neustarts hinweg gespeichert.</p>
-    <pre class="log" id="netfail">–</pre>
-  </article>
-  <article class="panel">
-    <div class="panel-head"><h2>Protokoll</h2><button class="ghost" id="logs-load">Aktualisieren</button></div>
-    <pre class="log" id="logs">–</pre>
-  </article>
-</section>
 
-<!-- UPDATE -->
-<section class="tab hidden" id="tab-update">
-  <article class="panel">
-    <div class="panel-head"><h2>Software</h2></div>
-    <dl class="kv">
-      <dt>Installiert</dt><dd id="up-current">–</dd>
-      <dt>Neueste Version</dt><dd id="up-latest">–</dd>
-    </dl>
-    <div class="row">
-      <button class="ghost" id="up-check">Nach Updates suchen</button>
-      <button class="primary" id="up-run">Jetzt aktualisieren</button>
-      <span class="msg" id="up-msg"></span>
+  <div class="sub" id="sub-status">
+    <div class="grid four" id="sys-cards"></div>
+    <article class="panel"><dl class="kv" id="sys-kv"></dl></article>
+  </div>
+
+  <div class="sub hidden" id="sub-diag">
+    <div class="grid two">
+      <article class="panel"><div class="panel-head"><h2>USB-Geräte</h2></div><ul class="list" id="diag-usb"></ul></article>
+      <article class="panel"><div class="panel-head"><h2>Aufnahmegeräte (ALSA)</h2></div><ul class="list" id="diag-alsa"></ul></article>
     </div>
-    <div class="countdown hidden" id="up-progress">
-      <div class="cd-time"><span id="up-remaining">1:15</span><span class="cd-label" id="up-phase">Update läuft</span></div>
-      <div class="progress"><div id="up-bar"></div></div>
-    </div>
-    <p class="muted small">Während des Updates startet VinylPilot neu. Eine laufende Wiedergabe wird kurz unterbrochen.</p>
-    <pre class="log" id="up-log"></pre>
-  </article>
+    <article class="panel"><div class="panel-head"><h2>Netzwerk &amp; Dienste</h2></div><dl class="kv" id="diag-net"></dl></article>
+    <article class="panel" id="netfail-panel" hidden>
+      <div class="panel-head"><h2>Letzte WLAN-Ausfälle</h2></div>
+      <p class="muted small">Momentaufnahmen des WLAN-Wächters, auch über Neustarts hinweg gespeichert.</p>
+      <pre class="log" id="netfail">–</pre>
+    </article>
+    <article class="panel">
+      <div class="panel-head"><h2>Protokoll</h2><button class="ghost small-btn" id="logs-load">Aktualisieren</button></div>
+      <pre class="log" id="logs">–</pre>
+    </article>
+  </div>
+
+  <div class="sub hidden" id="sub-update">
+    <article class="panel">
+      <div class="panel-head"><h2>Software</h2></div>
+      <dl class="kv">
+        <dt>Installiert</dt><dd id="up-current">–</dd>
+        <dt>Neueste Version</dt><dd id="up-latest">–</dd>
+      </dl>
+      <div class="row">
+        <button class="ghost" id="up-check">Nach Updates suchen</button>
+        <button class="primary" id="up-run">Jetzt aktualisieren</button>
+        <span class="msg" id="up-msg"></span>
+      </div>
+      <div class="countdown hidden" id="up-progress">
+        <div class="ring big-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="val" id="up-ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
+          <div class="ring-text"><span id="up-remaining">1:15</span></div>
+        </div>
+        <div class="cd-label" id="up-phase">Update läuft</div>
+      </div>
+      <p class="muted small">Während des Updates startet VinylPilot neu. Eine laufende Wiedergabe wird kurz unterbrochen.</p>
+      <pre class="log" id="up-log"></pre>
+    </article>
+  </div>
 </section>
 </main>
 

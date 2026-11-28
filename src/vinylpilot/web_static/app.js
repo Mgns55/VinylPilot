@@ -3,7 +3,6 @@
 // opens the live-level WebSocket only while the overview tab is shown.
 
 const $ = (id) => document.getElementById(id);
-const COVER_FALLBACK = "/static/vinyl.svg";
 let state = null;
 let lastRecActive = false;
 let tab = "overview";
@@ -43,25 +42,43 @@ const TARGET_TEXT = {
 const targetText = (r) => TARGET_TEXT[r.target_status] || r.target_status;
 
 // ---------- tabs ----------
+// Four main areas; Diagnose and Update live under System. Old links (#diag, #update) still work.
+const SUBS = ["status", "diag", "update"];
+let sub = "status";
 function show(name) {
+  if (SUBS.includes(name) && name !== "status") { sub = name; name = "system"; }
   tab = name;
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("hidden", s.id !== `tab-${name}`));
-  history.replaceState(null, "", `#${name}`);
+  if (name === "system") showSub(sub, false);
+  history.replaceState(null, "", `#${name === "system" && sub !== "status" ? sub : name}`);
   syncLive();
+  if (name === "settings") fillSettings(true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function showSub(name, push = true) {
+  sub = name;
+  document.querySelectorAll("#subtabs button").forEach((b) => b.classList.toggle("active", b.dataset.sub === name));
+  document.querySelectorAll(".sub").forEach((s) => s.classList.toggle("hidden", s.id !== `sub-${name}`));
+  if (push) history.replaceState(null, "", `#${name === "status" ? "system" : name}`);
   if (name === "diag") loadDiagnostics();
   if (name === "update") loadUpdate();
-  if (name === "settings") fillSettings(true);
 }
-document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
-document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => show(b.dataset.goto)));
+const tap = () => navigator.vibrate?.(8);  // a light tick where supported (Android)
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tap(); show(b.dataset.tab); }));
+document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => { tap(); showSub(b.dataset.sub); }));
+document.querySelectorAll("[data-goto]").forEach((b) => {
+  b.addEventListener("click", () => show(b.dataset.goto));
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(b.dataset.goto); } });
+});
 
 // ---------- status polling ----------
 async function poll() {
   try {
     state = await api("/api/core/status");
     $("health").className = "health ok";
-    $("health-text").textContent = state.turntable.connected ? (state.turntable.name || "Plattenspieler") : "bereit";
+    const h = state.record_playing ? "spielt" : state.turntable.connected ? "Plattenspieler an" : "bereit";
+    $("health-text").textContent = h; $("health").title = h;
     render();
   } catch (e) {
     $("health").className = "health bad";
@@ -84,19 +101,18 @@ function render() {
     ["Streaming", "Stream", s.streaming], ["Music Assistant", "MA", s.music_assistant],
   ];
   if (s.mqtt.enabled) chips.push(["Home Assistant", "HA", s.mqtt.connected]);
-  if (s.recording.active) chips.push(["Aufnahme", "Rec", true]);
   $("chips").innerHTML = chips.map(([t, short, on]) =>
-    `<span class="chip ${on ? "on" : ""}" title="${t}"><span class="long">${t}</span><span class="short">${short}</span></span>`).join("");
+    `<li class="${on ? "on" : ""}" title="${t}"><span class="long">${t}</span><span class="short">${short}</span></li>`).join("");
 
   // now playing
   const np = s.now_playing;
   $("np-title").textContent = np?.title || (s.record_playing ? "Platte läuft" : "Keine Wiedergabe");
   $("np-artist").textContent = np?.artist || (s.record_playing && !s.settings.recognize ? "Titelerkennung ist aus" : "");
   $("np-album").textContent = np?.album || "";
-  const cover = np?.cover || COVER_FALLBACK;
-  if ($("np-cover").getAttribute("src") !== cover) $("np-cover").src = cover;
-  // the placeholder record spins at 33 1/3 rpm while a record plays
-  $("np-cover").classList.toggle("spin", !np?.cover && s.record_playing);
+  $("np-eyebrow").textContent = s.record_playing ? "Läuft gerade" : s.turntable.connected ? "Bereit" : "Plattenspieler aus";
+  setCover(np?.cover || null);
+  // the record slides out of its sleeve and turns at 33 1/3 rpm
+  $("np-disc").classList.toggle("spin", s.record_playing);
   setPlaying(s.record_playing);
   $("tt-name").textContent = s.turntable.connected ? (s.turntable.name || s.turntable.device) : "kein Plattenspieler";
   const f = s.format;
@@ -107,8 +123,8 @@ function render() {
   const st = s.stylus, ratio = st.hours / st.life_h;
   $("stylus-hours").textContent = st.hours < 10 ? st.hours.toFixed(1) : Math.round(st.hours);
   $("stylus-life").textContent = Math.round(st.life_h);
-  $("stylus-bar").style.width = `${Math.min(100, ratio * 100)}%`;
-  $("stylus-bar").className = ratio >= 1 ? "bad" : ratio >= .85 ? "warn" : "";
+  $("stylus-ring").style.strokeDasharray = `${Math.min(100, ratio * 100)} 100`;
+  $("stylus-ring").setAttribute("class", "val" + (ratio >= 1 ? " bad" : ratio >= .85 ? " warn" : ""));
   $("stylus-since").textContent = `seit ${new Date(st.since * 1000).toLocaleDateString("de-DE")}`;
 
   // recording
@@ -116,6 +132,7 @@ function render() {
   $("rec-mini").innerHTML = r.active
     ? `<span class="good">${r.mode === "album" ? "Album wird aufgezeichnet" : "Aufzeichnung läuft"}</span> · ${duration(r.elapsed_s)}${r.album ? " · " + esc(r.album) : ""}`
     : r.target_ready ? "Bereit. Ziel: " + esc(r.target) : `<span class="badtxt">${esc(targetText(r))}</span>`;
+  $("rec-icon").classList.toggle("live", r.active && s.record_playing);
   $("rec-target").textContent = r.target;
   $("rec-state").innerHTML = r.active ? `<span class="good">läuft</span> · ${esc(r.session)}`
     : r.target_ready ? "bereit" : `<span class="badtxt">${esc(targetText(r))}</span>`;
@@ -163,6 +180,29 @@ function render() {
   fillSettings(false);
 }
 
+// ---------- cover, sleeve and the album's colour behind the page ----------
+let currentCover;
+function setCover(url) {
+  if (url === currentCover) return;
+  currentCover = url;
+  const sleeve = $("sleeve"), img = $("np-cover");
+  if (!url) {
+    sleeve.classList.remove("has-cover"); img.removeAttribute("src");
+    $("stage-bg").classList.remove("on"); $("ambient").classList.remove("on");
+    return;
+  }
+  const pre = new Image();
+  pre.onload = () => {
+    if (currentCover !== url) return;
+    img.src = url; sleeve.classList.add("has-cover");
+    const bg = `url("${url.replace(/"/g, "%22")}")`;
+    $("stage-bg").style.backgroundImage = bg; $("ambient").style.backgroundImage = bg;
+    $("stage-bg").classList.add("on"); $("ambient").classList.add("on");
+  };
+  pre.onerror = () => { if (currentCover === url) { currentCover = undefined; setCover(null); } };
+  pre.src = url;
+}
+
 // ---------- logo: the groove arc turns at 33 1/3 rpm while a record plays ----------
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let logoSpinning = false;
@@ -174,15 +214,35 @@ function setPlaying(on) {
   try { on ? spin.beginElement() : spin.endElement(); } catch (_) { /* SMIL unsupported */ }
 }
 
-// ---------- live levels ----------
+// ---------- live levels: fast attack, slow release, peak hold - like an analogue meter ----------
 const DB_MIN = -60;
 const pct = (db) => Math.max(0, Math.min(100, (db - DB_MIN) / -DB_MIN * 100));
+const meter = [0, 1].map(() => ({ target: DB_MIN, shown: DB_MIN, peak: DB_MIN, peakAt: 0 }));
+let meterRaf = null, meterLast = 0;
 function setVu(rms, peak) {
-  ["l", "r"].forEach((c, i) => {
-    const el = $(`vu-${c}`);
-    el.querySelector(".fill").style.width = `${pct(rms[i])}%`;
-    if (peak) el.querySelector(".peak").style.left = `calc(${pct(peak[i])}% - 2px)`;
+  meter.forEach((m, i) => {
+    m.target = rms[i];
+    const p = peak ? peak[i] : rms[i];
+    if (p >= m.peak) { m.peak = p; m.peakAt = performance.now(); }
   });
+  if (!meterRaf) meterRaf = requestAnimationFrame(drawVu);
+}
+function drawVu(now) {
+  const dt = Math.min(0.1, (now - (meterLast || now)) / 1000);
+  meterLast = now;
+  let busy = false;
+  meter.forEach((m, i) => {
+    m.shown = m.target > m.shown ? m.target : Math.max(m.target, m.shown - 26 * dt);  // 26 dB/s release
+    if (now - m.peakAt > 1200) m.peak = Math.max(m.shown, m.peak - 18 * dt);         // hold 1.2 s, then fall
+    const el = $(`vu-${["l", "r"][i]}`);
+    el.querySelector(".fill").style.clipPath = `inset(0 ${100 - pct(m.shown)}% 0 0)`;
+    const pk = el.querySelector(".peak");
+    pk.style.left = `calc(${pct(m.peak)}% - 5px)`;
+    pk.classList.toggle("on", m.peak > DB_MIN + 3);
+    busy ||= m.shown > m.target + .05 || m.peak > m.shown + .05;
+  });
+  meterRaf = busy ? requestAnimationFrame(drawVu) : null;
+  if (!busy) meterLast = 0;
 }
 function syncLive() {
   const want = tab === "overview" && document.visibilityState === "visible";
@@ -298,6 +358,7 @@ async function loadUpdate(refresh = false) {
     $("up-latest").innerHTML = !u.check_ok ? `<span class="badtxt">GitHub nicht erreichbar</span>`
       : u.update_available ? `<span class="good">${esc(u.latest)} verfügbar</span>` : "aktuell";
     $("update-badge").classList.toggle("hidden", !u.update_available);
+    $("update-badge-2").classList.toggle("hidden", !u.update_available);
     $("up-run").disabled = u.running || !!updateRun;
     $("up-log").textContent = u.log.join("\n");
     if (updateRun) {
@@ -325,7 +386,7 @@ function startCountdown(estimate) {
   const tick = () => {
     const elapsed = (Date.now() - updateRun.start) / 1000, left = updateRun.estimate - elapsed;
     $("up-remaining").textContent = left > 0 ? mmss(left) : "gleich";
-    $("up-bar").style.width = `${Math.min(97, elapsed / updateRun.estimate * 100)}%`;
+    $("up-ring").style.strokeDasharray = `${Math.min(97, elapsed / updateRun.estimate * 100)} 100`;
     if (!updateRun.restarting) {
       $("up-phase").textContent = left > 0 ? "Update läuft: neue Version laden und installieren"
         : "dauert etwas länger als üblich (z. B. neue Bibliotheken)";
@@ -338,8 +399,8 @@ function startCountdown(estimate) {
 function finishUpdate(ok) {
   clearInterval(updateRun?.timer);
   updateRun = null;
-  $("up-bar").style.width = "100%";
-  $("up-remaining").textContent = ok ? "Fertig" : "Fehler";
+  $("up-ring").style.strokeDasharray = "100 100";
+  $("up-remaining").textContent = ok ? "✓" : "!";
   $("up-phase").textContent = ok ? "Seite lädt neu …" : "Bitte das Protokoll prüfen";
   if (ok) setTimeout(() => location.reload(), 2500);
 }
