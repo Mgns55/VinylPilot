@@ -67,6 +67,7 @@ function showSub(name, push = true) {
 const tap = () => navigator.vibrate?.(8);  // a light tick where supported (Android)
 document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tap(); show(b.dataset.tab); }));
 document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => { tap(); showSub(b.dataset.sub); }));
+$("chips").addEventListener("click", (ev) => { const li = ev.target.closest("[data-go]"); if (li) { tap(); show(li.dataset.go); } });
 document.querySelectorAll("[data-goto]").forEach((b) => {
   b.addEventListener("click", () => show(b.dataset.goto));
   b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(b.dataset.goto); } });
@@ -101,8 +102,10 @@ function render() {
     ["Streaming", "Stream", s.streaming], ["Music Assistant", "MA", s.music_assistant],
   ];
   if (s.mqtt.enabled) chips.push(["Home Assistant", "HA", s.mqtt.connected]);
-  $("chips").innerHTML = chips.map(([t, short, on]) =>
-    `<li class="${on ? "on" : ""}" title="${t}"><span class="long">${t}</span><span class="short">${short}</span></li>`).join("");
+  const rec = s.recording, recNow = rec.active && s.record_playing;
+  chips.push([recNow ? "Nimmt auf" : rec.active ? "Aufnahme bereit" : "Aufnahme aus", "Rec", rec.active, recNow ? "rec" : "", "record"]);
+  $("chips").innerHTML = chips.map(([t, short, on, extra = "", go = ""]) =>
+    `<li class="${on ? "on" : ""} ${extra}" title="${t}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ""}><span class="long">${t}</span><span class="short">${short}</span></li>`).join("");
 
   // now playing
   const np = s.now_playing;
@@ -128,16 +131,8 @@ function render() {
 
   // recording
   const r = s.recording;
-  const L = r.library;
-  const libLine = L && L.tracks ? ` · ${L.tracks} Titel, ${L.albums} Alben` : "";
   // armed is not the same as recording: only a playing record is actually being recorded
   const recording = r.active && s.record_playing;
-  const armedText = r.mode === "album" ? "Wartet auf das nächste Album" : "Automatik an · wartet auf eine Platte";
-  $("rec-mini").innerHTML = (recording
-    ? `<span class="good">Nimmt auf</span>${r.track_title ? " · " + esc(r.track_title) : ""}${r.album ? " · " + esc(r.album) : ""}`
-    : r.active ? armedText
-    : r.target_ready ? "Aus" : `<span class="badtxt">${esc(targetText(r))}</span>`) + libLine;
-  $("rec-icon").classList.toggle("live", r.active && s.record_playing);
   $("rec-target").textContent = r.target;
   $("rec-state").innerHTML = recording ? `<span class="good">nimmt auf</span>`
     : r.active ? "bereit, wartet auf eine Platte"
@@ -159,6 +154,7 @@ function render() {
   if (!r.active && r.stop_reason === "album_done" && lastRecActive) flash($("rec-msg"), "Album fertig digitalisiert.");
   lastRecActive = r.active;
   $("rec-skipped-wrap").classList.toggle("hidden", !r.skipped.length);
+  $("rec-session").classList.toggle("hidden", !r.finished.length && !r.skipped.length);
   $("rec-skipped").innerHTML = r.skipped.slice().reverse().map((n) => `<li class="muted">${esc(n)}</li>`).join("");
   $("rec-stop").classList.toggle("hidden", !r.active);
   if (r.error) flash($("rec-msg"), r.error, false);

@@ -83,6 +83,7 @@ body.playing .health.ok .dot { background: var(--bronze-hi); box-shadow: 0 0 0 4
 
 /* ---------- surfaces ---------- */
 .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.grid.one { grid-template-columns: 1fr; }
 .grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .grid.four { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .panel { background: linear-gradient(180deg, rgba(58,49,54,.55), rgba(44,37,41,.55)); border: 1px solid var(--line);
@@ -147,6 +148,9 @@ body.playing .disc-wrap { transform: translateX(36%) translateZ(-26px); }
 .status li.on { color: var(--ivory); border-color: rgba(201,153,106,.35); }
 .status li.on::before { background: var(--bronze-hi); opacity: 1; box-shadow: 0 0 8px rgba(201,153,106,.8); }
 .status .short { display: none; }
+.status li[data-go] { cursor: pointer; }
+.status li.rec { color: #F4C7BF; border-color: rgba(194,117,106,.55); }
+.status li.rec::before { background: #E0786A; box-shadow: 0 0 8px rgba(224,120,106,.9); animation: breathe 1.6s ease-in-out infinite; }
 
 /* ---------- level meters: segmented, warm, with slow decay ---------- */
 .vu { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 12px; margin: 12px 0; }
@@ -298,10 +302,10 @@ body.playing .logo .vp-play { animation: vp-pulse 1.8s ease-in-out infinite; }
   .segmented { display: flex; }
   .segmented button { flex: 1; }
   .stage { padding: 28px 18px 20px; border-radius: 22px; }
-  .deck { --size: min(260px, 64vw); }
+  .deck { --size: min(240px, 58vw); }
   .np-title { font-size: 25px; }
-  .status { flex-wrap: nowrap; justify-content: space-between; gap: 5px; }
-  .status li { padding: 5px 8px; font-size: 12px; }
+  .status { flex-wrap: nowrap; justify-content: space-between; gap: 3px; margin-left: -6px; margin-right: -6px; }
+  .status li { padding: 4px 6px; font-size: 11.5px; gap: 4px; }
   .status .long { display: none; } .status .short { display: inline; }
   .panel { padding: 18px; }
   .stylus { gap: 16px; }

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.3] – 2026-11-28
+### Changed
+- Overview fits on one phone screen: stage and level meters only. Recording is a "Rec" status pill (bronze: armed, red and pulsing: recording; tap to open Digitalisieren).
+- The stylus card moved to Einstellungen.
+- Digitalisieren: controls on top, the session list only when something was saved, the collection statistics at the bottom.
+
 ## [0.4.2] – 2026-11-28
 ### Fixed
 - Web interface: an armed recording is no longer shown as "Aufzeichnung läuft" while the turntable is off. It now reads "Automatik an · wartet auf eine Platte" (or "Wartet auf das nächste Album"), and "Nimmt auf" only while a record actually plays. The session timer is not shown for the permanent setting.

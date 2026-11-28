@@ -62,41 +62,22 @@
     <div class="np-meta" id="fmt">—</div>
   </article>
 
-  <div class="grid two">
+  <div class="grid one">
     <article class="panel">
       <div class="panel-head"><h2>Eingang</h2><span class="muted small">L · R</span></div>
       <div class="vu" id="vu-l"><span class="ch">L</span><div class="bar"><div class="fill"></div><div class="peak"></div></div></div>
       <div class="vu" id="vu-r"><span class="ch">R</span><div class="bar"><div class="fill"></div><div class="peak"></div></div></div>
     </article>
 
-    <article class="panel stylus">
-      <div class="ring">
-        <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="track" cx="40" cy="40" r="34"/><circle class="val" id="stylus-ring" cx="40" cy="40" r="34" pathLength="100"/></svg>
-        <div class="ring-text"><span id="stylus-hours">–</span><small>h</small></div>
-      </div>
-      <div class="stylus-text">
-        <h2>Nadel</h2>
-        <p class="muted">von <span id="stylus-life">–</span> h Lebensdauer<br><span class="small" id="stylus-since"></span></p>
-        <button class="ghost small-btn" id="stylus-reset">Neue Nadel eingesetzt</button>
-      </div>
-    </article>
+
   </div>
 
-  <article class="panel rec-card" data-goto="record" role="button" tabindex="0">
-    <div class="rec-icon" id="rec-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0-4.2-4.2M12 14.5l4.2-4.2"/><path d="M4 15.5v2.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-2.2"/></svg></div>
-    <div class="rec-text"><h2>Digitalisieren</h2><div id="rec-mini" class="muted">–</div></div>
-    <span class="chev" aria-hidden="true">›</span>
-  </article>
+
 </section>
 
 <!-- DIGITALISIEREN -->
 <section class="tab hidden" id="tab-record">
-  <article class="panel library">
-    <div class="panel-head"><h2>Deine digitalisierte Sammlung</h2><span class="muted small" id="lib-since"></span></div>
-    <div class="lib-tiles" id="lib-tiles"></div>
-    <div class="panel-head" style="margin-top:22px"><h2>Zuletzt digitalisiert</h2></div>
-    <ul class="albums" id="lib-recent"><li class="muted">Noch keine Alben.</li></ul>
-  </article>
+
   <article class="panel">
     <div class="panel-head"><h2>Auf die Synology digitalisieren</h2></div>
     <p class="muted">Jedes Lied wird eine eigene Datei, abgelegt als <code>Interpret/Album/Nr - Titel.flac</code>.
@@ -119,7 +100,7 @@
     </div>
     <p class="muted small" id="rec-hint"></p>
   </article>
-  <article class="panel">
+  <article class="panel" id="rec-session">
     <div class="panel-head"><h2>Seit dem letzten Start gespeichert</h2></div>
     <ul class="files" id="rec-files"><li class="muted">Seit dem letzten Start noch nichts.</li></ul>
     <div id="rec-skipped-wrap" class="hidden">
@@ -127,10 +108,27 @@
       <ul class="files" id="rec-skipped"></ul>
     </div>
   </article>
+  <article class="panel library">
+    <div class="panel-head"><h2>Deine digitalisierte Sammlung</h2><span class="muted small" id="lib-since"></span></div>
+    <div class="lib-tiles" id="lib-tiles"></div>
+    <div class="panel-head" style="margin-top:22px"><h2>Zuletzt digitalisiert</h2></div>
+    <ul class="albums" id="lib-recent"><li class="muted">Noch keine Alben.</li></ul>
+  </article>
 </section>
 
 <!-- EINSTELLUNGEN -->
 <section class="tab hidden" id="tab-settings">
+  <article class="panel stylus">
+      <div class="ring">
+        <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="track" cx="40" cy="40" r="34"/><circle class="val" id="stylus-ring" cx="40" cy="40" r="34" pathLength="100"/></svg>
+        <div class="ring-text"><span id="stylus-hours">–</span><small>h</small></div>
+      </div>
+      <div class="stylus-text">
+        <h2>Nadel</h2>
+        <p class="muted">von <span id="stylus-life">–</span> h Lebensdauer<br><span class="small" id="stylus-since"></span></p>
+        <button class="ghost small-btn" id="stylus-reset">Neue Nadel eingesetzt</button>
+      </div>
+    </article>
   <form class="panel form" id="settings-form">
     <div class="panel-head"><h2>Plattenerkennung</h2></div>
     <label>Erkennungsschwelle <span class="hint">Pegel, ab dem eine Platte als laufend gilt</span>
