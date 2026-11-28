@@ -102,18 +102,32 @@ body.playing .health.ok .dot { background: var(--bronze-hi); box-shadow: 0 0 0 4
 .stage-bg.on { opacity: .42; }
 .stage > *:not(.stage-bg) { position: relative; z-index: 1; }
 
+/* 3D: the sleeve and record tilt towards the finger or mouse and float gently on their own */
+@property --rx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --ry { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --fx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --fy { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 .deck { --size: min(300px, 62vw); position: relative; width: var(--size); height: var(--size); margin: 0 auto 26px;
-  transition: transform .9s var(--ease); }
+  transition: transform .9s var(--ease); perspective: 900px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.tilt { position: absolute; inset: 0; transform-style: preserve-3d; --gx: 30%; --gy: 20%;
+  transform: rotateX(calc(var(--rx) + var(--fx))) rotateY(calc(var(--ry) + var(--fy)));
+  transition: --rx .7s cubic-bezier(.2, 1.4, .4, 1), --ry .7s cubic-bezier(.2, 1.4, .4, 1); animation: float 9s ease-in-out infinite; }
+.tilt.held { transition: --rx .09s linear, --ry .09s linear; }
+@keyframes float {
+  0%, 100% { --fx: 2deg; --fy: -3deg; } 25% { --fx: -1.5deg; --fy: 2.5deg; }
+  50% { --fx: -2.5deg; --fy: -1deg; } 75% { --fx: 1.5deg; --fy: 3deg; } }
 body.playing .deck { transform: translateX(calc(var(--size) * -.14)); }
-.disc-wrap { position: absolute; inset: 3%; transition: transform .9s var(--ease); transform: translateX(9%); }
-body.playing .disc-wrap { transform: translateX(36%); }
+.disc-wrap { position: absolute; inset: 3%; transition: transform .9s var(--ease); transform: translateX(9%) translateZ(-26px); }
+body.playing .disc-wrap { transform: translateX(36%) translateZ(-26px); }
 .disc { width: 100%; height: 100%; display: block; border-radius: 50%; filter: drop-shadow(0 10px 24px rgba(0,0,0,.55)); }
 .disc.spin { animation: spin 1.8s linear infinite; }
-.sleeve { position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
+.sleeve { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; transform: translateZ(18px);
   background: linear-gradient(145deg, #3A3136 0%, #2A2327 55%, #221C20 100%);
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05) inset; }
-.sleeve::after { /* printed-sleeve sheen */ content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(115deg, rgba(255,255,255,.10), transparent 32%, transparent 70%, rgba(0,0,0,.18)); }
+.sleeve::after { /* printed-sleeve sheen; the highlight follows the tilt */ content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,.20), transparent 55%),
+    linear-gradient(115deg, rgba(255,255,255,.06), transparent 32%, transparent 70%, rgba(0,0,0,.18));
+  transition: background-position .3s; }
 .sleeve img#np-cover { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .6s; }
 .sleeve.has-cover img#np-cover { opacity: 1; }
 .sleeve-mark { position: absolute; left: 50%; top: 50%; width: 46%; transform: translate(-50%, -50%); opacity: .5; transition: opacity .4s; }

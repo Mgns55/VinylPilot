@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.1] – 2026-11-28
+### Added
+- 3D stage: sleeve and record tilt towards the finger (phone) or the mouse (computer) and spring back when released; the sleeve's highlight follows the tilt, the record sits deeper in space than the sleeve, and both float gently on their own. Vertical swipes still scroll the page. Off with "reduce motion".
+  (Tilting the phone itself would need HTTPS: browsers only hand motion sensor data to encrypted pages.)
+
 ## [0.4.0] – 2026-11-28
 ### Added – statistics of the digitised collection
 - VinylPilot keeps a ledger of every track it digitises (`/var/lib/vinylpilot/library.jsonl`, a few hundred bytes per track; survives restarts and updates). The share may hold other music too, so the ledger, not a scan, is the source of truth.

@@ -238,6 +238,35 @@ function setCover(url) {
   pre.src = url;
 }
 
+// ---------- 3D: tilt the sleeve and record towards the finger / mouse ----------
+function tilt3d() {
+  const deck = $("deck"), tilt = $("tilt");
+  if (!deck || reducedMotion) return;
+  let held = false, raf = null, want = [0, 0];
+  const apply = () => {
+    raf = null;
+    const [x, y] = want;  // -1 .. 1
+    tilt.style.setProperty("--ry", `${(x * 12).toFixed(2)}deg`);
+    tilt.style.setProperty("--rx", `${(-y * 9).toFixed(2)}deg`);
+    tilt.style.setProperty("--gx", `${(50 + x * 45).toFixed(1)}%`);
+    tilt.style.setProperty("--gy", `${(50 + y * 45).toFixed(1)}%`);
+  };
+  const aim = (ev) => {
+    const r = deck.getBoundingClientRect();
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    want = [clamp(((ev.clientX - r.left) / r.width) * 2 - 1), clamp(((ev.clientY - r.top) / r.height) * 2 - 1)];
+    raf ||= requestAnimationFrame(apply);
+  };
+  const release = () => {
+    held = false; tilt.classList.remove("held");
+    want = [0, 0]; tilt.style.removeProperty("--gx"); tilt.style.removeProperty("--gy");
+    raf ||= requestAnimationFrame(apply);
+  };
+  deck.addEventListener("pointerdown", (ev) => { held = true; tilt.classList.add("held"); aim(ev); tap(); });
+  deck.addEventListener("pointermove", (ev) => { if (held || ev.pointerType === "mouse") { tilt.classList.add("held"); aim(ev); } });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => deck.addEventListener(t, release));
+}
+
 // ---------- logo: the groove arc turns at 33 1/3 rpm while a record plays ----------
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let logoSpinning = false;
@@ -451,6 +480,7 @@ twoStep($("up-run"), "Wirklich aktualisieren?", async () => {
 });
 
 // ---------- start ----------
+tilt3d();
 startPolling();
 const TABS = ["overview", "record", "system", "settings", "diag", "update"];
 const initial = (location.hash || "").slice(1);
