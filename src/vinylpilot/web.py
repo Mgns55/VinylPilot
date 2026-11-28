@@ -34,6 +34,7 @@ UPDATE_UNIT = "vinylpilot-update.service"
 DEFAULT_UPDATE_S = 75  # typical on a Pi Zero 2 W without dependency changes
 STATIC = resources.files("vinylpilot") / "web_static"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+RECORDINGS_DIR = Path(os.environ.get("VINYLPILOT_RECORDINGS_DIR", "/mnt/vinylpilot"))
 
 
 async def _run(*cmd: str, timeout: float = 15) -> tuple[int, str]:
@@ -75,6 +76,7 @@ class WebApp:
         app.router.add_route("*", "/api/core/{path:.*}", self._proxy)
         app.router.add_get("/api/diagnostics", self._diagnostics)
         app.router.add_get("/api/logs", self._logs)
+        app.router.add_get("/api/cover", self._cover)
         app.router.add_get("/api/update", self._update_info)
         app.router.add_post("/api/update", self._update_start)
         app.router.add_static("/static/", str(STATIC), append_version=True)
@@ -86,6 +88,18 @@ class WebApp:
     async def _cleanup(self, _app: web.Application) -> None:
         if self.session:
             await self.session.close()
+
+    async def _cover(self, req: web.Request) -> web.StreamResponse:
+        """cover.jpg of a digitised album on the share (for the statistics)."""
+        rel = req.query.get("dir", "")
+        try:
+            path = (RECORDINGS_DIR / rel / "cover.jpg").resolve()
+            path.relative_to(RECORDINGS_DIR.resolve())
+        except (ValueError, OSError):
+            raise web.HTTPNotFound() from None
+        if ".." in Path(rel).parts or not await asyncio.to_thread(path.is_file):
+            raise web.HTTPNotFound()
+        return web.FileResponse(path, headers={"Cache-Control": "max-age=86400"})
 
     @web.middleware
     async def _auth(self, req: web.Request, handler: Any) -> web.StreamResponse:

@@ -212,7 +212,9 @@ async def test_splits_by_recognition_when_there_is_no_pause(tmp_path, monkeypatc
 async def test_live_flac_split_by_recognition_keeps_exact_lengths(tmp_path, monkeypatch):
     rate = 48000
     chunk = b"\x10\x00\x10\x00" * 960
-    rec = Recorder(tmp_path, rate, 0.02, min_track_s=1.0, min_keep_s=0.1, fmt="flac", delay_s=30)
+    from vinylpilot.library import Library
+    rec = Recorder(tmp_path, rate, 0.02, min_track_s=1.0, min_keep_s=0.1, fmt="flac", delay_s=30,
+                   library=Library(tmp_path / ".state" / "l.jsonl", tmp_path))
     monkeypatch.setattr(rec, "target_ready", lambda: (True, "ready"))
     clock = [1000.0]
     monkeypatch.setattr("vinylpilot.recorder.time.time", lambda: clock[0])
@@ -245,4 +247,6 @@ async def test_live_flac_split_by_recognition_keeps_exact_lengths(tmp_path, monk
     assert samples[0] + samples[1] == int(30.5 * rate)
     assert abs(samples[0] / rate - 15.0) <= 0.5, samples
     tags = subprocess.run(["metaflac", "--export-tags-to=-", str(files[1])], capture_output=True, text=True).stdout
-    assert "TITLE=B" in tags and "TRACKNUMBER=2" in tags
+    assert "TITLE=B" in tags and "TRACKNUMBER=2" in tags and "ENCODED_BY=VinylPilot" in tags
+    lib = rec.library.stats()
+    assert lib["tracks"] == 2 and lib["albums"] == 1 and lib["recent_albums"][0]["tracks"] == 2

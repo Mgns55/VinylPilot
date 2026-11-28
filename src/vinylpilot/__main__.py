@@ -99,7 +99,8 @@ async def run(args: argparse.Namespace) -> None:
     live = LiveLevels()
     # Digitising runs in its own process: nothing it does can stall the live stream.
     recorder = RecorderClient(args.recordings_dir, args.rate, capture.chunk_s,
-                              gap_db=cfg.gap_db, fmt=cfg.recording_format)
+                              gap_db=cfg.gap_db, fmt=cfg.recording_format,
+                              ledger=args.state_dir / "library.jsonl")
     await recorder.start()
     source = SendspinSource(
         name=args.name,

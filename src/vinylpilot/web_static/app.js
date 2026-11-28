@@ -128,9 +128,11 @@ function render() {
 
   // recording
   const r = s.recording;
-  $("rec-mini").innerHTML = r.active
+  const L = r.library;
+  const libLine = L && L.tracks ? ` · ${L.tracks} Titel, ${L.albums} Alben` : "";
+  $("rec-mini").innerHTML = (r.active
     ? `<span class="good">${r.mode === "album" ? "Album wird aufgezeichnet" : "Aufzeichnung läuft"}</span> · ${duration(r.elapsed_s)}${r.album ? " · " + esc(r.album) : ""}`
-    : r.target_ready ? "Bereit. Ziel: " + esc(r.target) : `<span class="badtxt">${esc(targetText(r))}</span>`;
+    : r.target_ready ? "Bereit" : `<span class="badtxt">${esc(targetText(r))}</span>`) + libLine;
   $("rec-icon").classList.toggle("live", r.active && s.record_playing);
   $("rec-target").textContent = r.target;
   $("rec-state").innerHTML = r.active ? `<span class="good">läuft</span> · ${esc(r.session)}`
@@ -157,7 +159,8 @@ function render() {
   if (r.error) flash($("rec-msg"), r.error, false);
   $("rec-files").innerHTML = r.finished.length
     ? r.finished.slice().reverse().map((n) => `<li>${esc(n)}</li>`).join("")
-    : `<li class="muted">Noch nichts aufgenommen.</li>`;
+    : `<li class="muted">Seit dem letzten Start noch nichts.</li>`;
+  renderLibrary(r.library);
 
   // system
   const y = s.system;
@@ -177,6 +180,39 @@ function render() {
     ["MQTT", s.mqtt.enabled ? `${yes(s.mqtt.connected)} · ${esc(s.mqtt.host)}` : "nicht eingerichtet"],
   ]);
   fillSettings(false);
+}
+
+// ---------- library statistics ----------
+const nf = new Intl.NumberFormat("de-DE");
+const ago = (t) => {
+  const d = Math.floor((Date.now() / 1000 - t) / 86400);
+  return d <= 0 ? "heute" : d === 1 ? "gestern" : d < 7 ? `vor ${d} Tagen` : new Date(t * 1000).toLocaleDateString("de-DE");
+};
+let libKey = "";
+function renderLibrary(L) {
+  if (!L) return;
+  const key = JSON.stringify(L);
+  if (key === libKey) return;
+  libKey = key;
+  const hours = L.hours >= 10 ? Math.round(L.hours) : L.hours.toFixed(1).replace(".", ",");
+  const gb = L.gigabytes >= 10 ? Math.round(L.gigabytes) : L.gigabytes.toFixed(1).replace(".", ",");
+  const tiles = [
+    [nf.format(L.tracks), "", "Titel", true], [nf.format(L.albums), "", "Alben", true],
+    [nf.format(L.artists), "", "Interpreten"], [hours, "h", "Spielzeit"], [gb, "GB", "auf der Synology"],
+    [nf.format(L.this_month), "", "Titel diesen Monat"],
+  ];
+  if (L.unknown) tiles.push([nf.format(L.unknown), "", "ohne Titel"]);
+  if (L.skipped) tiles.push([nf.format(L.skipped), "", "Doppelte übersprungen"]);
+  $("lib-tiles").innerHTML = tiles.map(([v, u, l, hero]) =>
+    `<div class="lib-tile${hero ? " hero" : ""}"><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="l">${l}</div></div>`).join("");
+  $("lib-since").textContent = L.since ? `seit ${new Date(L.since * 1000).toLocaleDateString("de-DE")}` : "";
+  $("lib-recent").innerHTML = L.recent_albums.length ? L.recent_albums.map((a) => {
+    const src = a.cover || `/api/cover?dir=${encodeURIComponent(a.dir)}`;
+    // the monogram sleeve stays visible behind the cover if the cover cannot be loaded
+    return `<li><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
+      <div><div class="t">${esc(a.album)}</div><div class="s">${esc(a.artist)}${a.year ? " · " + esc(a.year) : ""}</div>
+      <div class="s">${a.tracks} Titel · ${ago(a.last)}</div></div></li>`;
+  }).join("") : `<li class="muted">Noch keine erkannten Alben.</li>`;
 }
 
 // ---------- cover, sleeve and the album's colour behind the page ----------

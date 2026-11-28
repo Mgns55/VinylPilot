@@ -89,6 +89,12 @@
 
 <!-- DIGITALISIEREN -->
 <section class="tab hidden" id="tab-record">
+  <article class="panel library">
+    <div class="panel-head"><h2>Deine digitalisierte Sammlung</h2><span class="muted small" id="lib-since"></span></div>
+    <div class="lib-tiles" id="lib-tiles"></div>
+    <div class="panel-head" style="margin-top:22px"><h2>Zuletzt digitalisiert</h2></div>
+    <ul class="albums" id="lib-recent"><li class="muted">Noch keine Alben.</li></ul>
+  </article>
   <article class="panel">
     <div class="panel-head"><h2>Auf die Synology digitalisieren</h2></div>
     <p class="muted">Jedes Lied wird eine eigene Datei, abgelegt als <code>Interpret/Album/Nr - Titel.flac</code>.
@@ -112,8 +118,8 @@
     <p class="muted small" id="rec-hint"></p>
   </article>
   <article class="panel">
-    <div class="panel-head"><h2>Gespeichert</h2></div>
-    <ul class="files" id="rec-files"><li class="muted">Noch nichts aufgenommen.</li></ul>
+    <div class="panel-head"><h2>Seit dem letzten Start gespeichert</h2></div>
+    <ul class="files" id="rec-files"><li class="muted">Seit dem letzten Start noch nichts.</li></ul>
     <div id="rec-skipped-wrap" class="hidden">
       <div class="panel-head" style="margin-top:16px"><h2>Übersprungen (schon vorhanden)</h2></div>
       <ul class="files" id="rec-skipped"></ul>

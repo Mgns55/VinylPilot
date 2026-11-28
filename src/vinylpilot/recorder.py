@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from .levels import GapTracker
+from .library import ENCODED_BY, Library
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +185,9 @@ class Recorder:
         min_keep_s: float = 5.0,
         delay_s: float = 120.0,
         mount_check: bool = True,
+        library: Library | None = None,
     ) -> None:
+        self.library = library
         self.min_keep_s = min_keep_s
         self.base_dir = base_dir
         self.rate = sample_rate
@@ -546,6 +549,8 @@ class Recorder:
                 await self._discard(track)
                 rel = str(existing.relative_to(self.base_dir))
                 self.skipped.append(rel)
+                if self.library is not None:
+                    self.library.add_skipped()
                 logger.info("Skipped, already digitised: %s", rel)
                 return
         await asyncio.to_thread(album_dir.mkdir, parents=True, exist_ok=True)
@@ -558,13 +563,13 @@ class Recorder:
                 tags = {
                     "TITLE": title, "ARTIST": meta.get("artist"), "ALBUMARTIST": meta.get("artist"),
                     "ALBUM": meta.get("album"), "DATE": meta.get("year"), "GENRE": meta.get("genre"),
-                    "TRACKNUMBER": str(number),
+                    "TRACKNUMBER": str(number), "ENCODED_BY": ENCODED_BY,
                 }
             else:
                 # Unrecognised: keep a day's unknown tracks together as one album.
                 tags = {
                     "TITLE": f"Track {number:02d}", "ARTIST": "Unbekannt", "ALBUMARTIST": "Unbekannt",
-                    "ALBUM": album_dir.name, "TRACKNUMBER": str(number),
+                    "ALBUM": album_dir.name, "TRACKNUMBER": str(number), "ENCODED_BY": ENCODED_BY,
                 }
             cmd = ["metaflac", "--remove-all-tags"]
             cmd += [f"--set-tag={k}={v}" for k, v in tags.items() if v]
@@ -581,6 +586,17 @@ class Recorder:
         await asyncio.to_thread(track.path.with_suffix(".json").unlink, True)
         rel = target.relative_to(self.base_dir)
         self.finished.append(str(rel))
+        if self.library is not None:
+            try:
+                size = (await asyncio.to_thread(target.stat)).st_size
+            except OSError:
+                size = 0
+            unknown = not title
+            self.library.add(
+                path=str(rel), title=title or f"Track {number:02d}",
+                artist="Unbekannt" if unknown else meta.get("artist"),
+                album=album_dir.name if unknown else meta.get("album"),
+                seconds=track.frames / self.rate, size=size, cover=meta.get("cover"), year=meta.get("year"))
         logger.info("Saved %s", rel)
 
     async def _recover_orphans(self, current: Path | None) -> None:
@@ -644,5 +660,6 @@ class Recorder:
             "error": self.error,
             "format": self._fmt,
             "buffered_s": round(len(self._line) * self.chunk_s),
+            "library": self.library.stats() if self.library is not None else None,
             "dropped": self.dropped,
         }

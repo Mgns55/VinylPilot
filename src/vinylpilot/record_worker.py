@@ -32,11 +32,13 @@ _AUDIO_HDR = struct.Struct("<?f")
 # ---------------------------------------------------------------- worker side --
 
 async def _serve(args: argparse.Namespace) -> None:
+    from .library import Library
     from .recorder import Recorder
 
     loop = asyncio.get_running_loop()
+    library = Library(Path(args.ledger), Path(args.dir)) if args.ledger else None
     rec = Recorder(Path(args.dir), args.rate, args.chunk_s, gap_db=args.gap_db, fmt=args.fmt,
-                   mount_check=not args.no_mount_check)
+                   mount_check=not args.no_mount_check, library=library)
     reader = asyncio.StreamReader(limit=1 << 22)
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
     out = sys.stdout
@@ -46,8 +48,19 @@ async def _serve(args: argparse.Namespace) -> None:
         out.flush()
 
     async def report() -> None:
+        checked = False
         while True:
-            await asyncio.to_thread(rec.target_ready)  # touches the share: never inline
+            ok, _ = await asyncio.to_thread(rec.target_ready)  # touches the share: never inline
+            # Library upkeep needs the share: seed the ledger once, else forget deleted files.
+            if library is not None and ok and not checked:
+                checked = True
+                try:
+                    if library.exists:
+                        await asyncio.to_thread(library.prune_missing)
+                    else:
+                        await asyncio.to_thread(library.bootstrap)
+                except Exception as err:  # noqa: BLE001
+                    logger.warning("Library check failed: %s", err)
             send({"status": rec.status()})
             await asyncio.sleep(2)
 
@@ -99,6 +112,7 @@ def main() -> None:
     p.add_argument("--chunk-s", type=float, default=0.02)
     p.add_argument("--gap-db", type=float, default=-55.0)
     p.add_argument("--fmt", default="flac")
+    p.add_argument("--ledger", help="library ledger (JSON lines) for the statistics")
     p.add_argument("--no-mount-check", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, stream=sys.stderr,
@@ -119,13 +133,14 @@ class RecorderClient:
     MAX_BUFFER = 8 << 20  # ~45 s of PCM waiting in our write buffer
 
     def __init__(self, base_dir: Path, sample_rate: int, chunk_s: float, *, gap_db: float = -55.0,
-                 fmt: str = "flac", extra_args: list[str] | None = None,
+                 fmt: str = "flac", extra_args: list[str] | None = None, ledger: Path | None = None,
                  nice: int = 10) -> None:
         self.cmd = [
             *(["nice", "-n", str(nice)] if nice else []),
             sys.executable, "-m", "vinylpilot.record_worker",
             "--dir", str(base_dir), "--rate", str(sample_rate), "--chunk-s", str(chunk_s),
-            "--gap-db", str(gap_db), "--fmt", fmt, *(extra_args or []),
+            "--gap-db", str(gap_db), "--fmt", fmt, *(["--ledger", str(ledger)] if ledger else []),
+            *(extra_args or []),
         ]
         self.base_dir = base_dir
         self._gap_db = gap_db

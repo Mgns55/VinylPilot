@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.0] – 2026-11-28
+### Added – statistics of the digitised collection
+- VinylPilot keeps a ledger of every track it digitises (`/var/lib/vinylpilot/library.jsonl`, a few hundred bytes per track; survives restarts and updates). The share may hold other music too, so the ledger, not a scan, is the source of truth.
+- Digitalisieren shows "Deine digitalisierte Sammlung": tracks, albums, artists, playing time, space on the share, tracks this month, tracks without title, duplicates skipped - and the last three digitised albums with cover, year, track count and date. The overview card shows tracks and albums too.
+- On first start the ledger is seeded once from the share with tracks VinylPilot wrote before 0.4 (FLAC files named `NN - Title.flac`, written since 22 Nov 2026, in `Unbekannt/` or in an album folder with `cover.jpg`).
+- Deleted files drop out of the statistics on the next start (unless more than half are missing at once - then the share is probably not mounted correctly and the statistics are kept).
+- New tracks are tagged `ENCODED_BY=VinylPilot`.
+- Web: `/api/cover?dir=…` serves an album's `cover.jpg` from the share.
+
+### Changed
+- "Gespeichert" is now "Seit dem letzten Start gespeichert" - it only ever listed the current session.
+
 ## [0.3.6] – 2026-11-28
 ### Changed
 - Status is a single LED in the top-right corner (green: ready, bronze and breathing: playing, red: service unreachable); the text remains as tooltip and for screen readers.

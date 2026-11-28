@@ -170,6 +170,23 @@ body.playing .disc-wrap { transform: translateX(36%); }
 .rec-text h2 { margin-bottom: 3px; }
 .chev { font-size: 26px; color: var(--muted-2); line-height: 1; }
 
+/* ---------- library statistics ---------- */
+.library .panel-head { flex-wrap: wrap; row-gap: 2px; }
+.lib-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.lib-tile { padding: 14px 14px 12px; border-radius: 12px; background: rgba(0,0,0,.18); border: 1px solid var(--line); }
+.lib-tile .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.lib-tile .v small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+.lib-tile .l { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); margin-top: 4px; }
+.lib-tile.hero { background: linear-gradient(160deg, rgba(167,123,77,.28), rgba(167,123,77,.06)); border-color: rgba(201,153,106,.3); }
+.lib-tile.hero .v { color: #F2D9BC; }
+.albums { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.albums li { display: flex; align-items: center; gap: 14px; }
+.albums .art { width: 58px; height: 58px; border-radius: 6px; flex: none; background-color: var(--panel-2);
+  background-position: center, center; background-size: cover, 60%; background-repeat: no-repeat;
+  box-shadow: 0 8px 18px -10px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.05) inset; }
+.albums .t { font-weight: 600; overflow-wrap: anywhere; }
+.albums .s { color: var(--muted-2); font-size: 13px; }
+
 /* ---------- system ---------- */
 .stat { background: linear-gradient(180deg, rgba(58,49,54,.55), rgba(44,37,41,.55)); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
