@@ -12,8 +12,10 @@ live stream. Design goals for a Pi Zero 2 W on Wi-Fi:
   window by simply re-assigning buffered audio to the next track.
 - Tracks are also split live at pauses (``GapTracker``) and when a side ends.
 - Finished files appear in one rename, so library scanners never see partial files.
-- After a crash or power cut, tracks left in the temp folder are recovered on the next
-  start into ``Unbekannt/Wiederhergestellt <date>``.
+- Only complete tracks are kept: audio left over by a crash, a track interrupted by
+  stopping, and a track that began mid-song (per Shazam's offset) are dropped.
+- Every track of a record ends up in one folder with one album artist and title
+  (see ``albums``), so music libraries show one album, not several.
 """
 
 from __future__ import annotations
@@ -36,22 +38,14 @@ from pathlib import Path
 from typing import Any
 
 from .levels import GapTracker
+from . import albums
 from .library import ENCODED_BY, Library
 
 logger = logging.getLogger(__name__)
 
 
-def _norm(text: str) -> str:
-    """Comparable album/artist name: case, brackets, remaster notes and punctuation ignored."""
-    plain = re.sub(r"[^a-z0-9äöüß]+", "", text.lower())
-    text = re.sub(r"[\(\[].*?[\)\]]", " ", text.lower())
-    text = re.sub(r"\b(remaster(ed)?|deluxe|edition|version|expanded|anniversary|\d{4})\b", " ", text)
-    return re.sub(r"[^a-z0-9äöüß]+", "", text) or plain  # e.g. an album called "1989"
-
-
-def _safe(text: str) -> str:
-    text = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", text).strip().strip(".")
-    return text[:120] or "Unknown"
+_norm = albums.norm
+_safe = albums.safe
 
 
 def _write_json(path: Path, data: dict[str, Any]) -> None:
@@ -210,6 +204,7 @@ class Recorder:
         self._album_numbers: dict[Path, int] = {}
         self.started: float | None = None
         self.track: Track | None = None
+        self._prev: Track | None = None   # the track closed last (may still be in the delay line)
         self._line: deque[list[Any]] = deque()  # [track, frame, pcm]: the delay line
         self._count = 0
         self._silent_s = 0.0
@@ -282,6 +277,7 @@ class Recorder:
         self.target_album = None
         self.target_album_name = None
         self.stop_reason = None
+        self._prev = None
         self._silent_s = 0.0
         logger.info("Recording started (%s, %s): %s", "next album" if mode == "album" else "all albums",
                     self._fmt.upper(), self.session_name)
@@ -291,6 +287,10 @@ class Recorder:
         if not self.active:
             return
         self.stop_reason = reason
+        if self.track is not None:  # stopped in the middle of a song: incomplete, drop it
+            if not self.track.discard:
+                logger.info("Track %d incomplete (recording stopped mid-song); not saved", self.track.number)
+            self.track.discard = True
         self._close_track()
         self._flush(all_=True)
         logger.info("Recording stopped: %s", self.session_name)
@@ -315,13 +315,23 @@ class Recorder:
         old_title = self.track.meta.get("title")
         if old_title and _norm(old_title) != _norm(meta["title"]):
             self._split_by_recognition(meta)
+        elif not old_title and self._rejoin(meta):
+            return
+        elif not old_title:
+            # Shazam says where in the song the sample was. Much later than the time
+            # since this track began means the song started before the recording did.
+            offset, since = meta.get("offset"), meta.get("sampled_from", 0) - self.track.started
+            if isinstance(offset, (int, float)) and offset - since > 20 and not self.track.discard:
+                logger.info("Track %d starts mid-song ('%s', %.0f s in); not saved",
+                            self.track.number, meta["title"], offset - since)
+                self.track.discard = True
         self.track.meta = dict(meta)
         # Sidecar next to the audio, so a crash does not lose the title.
         asyncio.get_running_loop().run_in_executor(
             None, _write_json, self.track.path.with_suffix(".json"), self.track.meta)
         if self.mode != "album" or not meta.get("album"):
             return
-        key = (_norm(meta.get("artist", "")), _norm(meta["album"]))
+        key = albums.group_key(meta.get("artist", ""), meta["album"])
         if self.target_album is None:
             self.target_album = key
             self.target_album_name = f"{meta.get('artist', '')} – {meta['album']}"
@@ -389,10 +399,33 @@ class Recorder:
         path = self.session_dir / f"{self._count:02d} - recording{ext}"
         self.track = Track(self._count, path, started if started is not None else time.time())
 
+    def _rejoin(self, meta: dict[str, Any]) -> bool:
+        """A pause was mistaken for a track change (quiet passage): the 'new' track turns
+        out to be the same song. Hand its audio back to the previous track, which is still
+        in the delay line, and carry on recording into that one."""
+        prev, cur = self._prev, self.track
+        if (prev is None or cur is None or prev.discard or prev.pending == 0
+                or not prev.meta.get("key") or prev.meta.get("key") != meta.get("key")):
+            return False
+        logger.info("Pause inside '%s' was not a new track; joined again", meta.get("title"))
+        for entry in self._line:
+            if entry[0] is cur:
+                entry[0], entry[1] = prev, entry[1] + prev.frames
+                cur.pending -= 1
+                prev.pending += 1
+        prev.levels += [(f + prev.frames, db) for f, db in cur.levels]
+        prev.frames += cur.frames
+        prev.closed = False
+        prev.meta = {**prev.meta, "sampled_from": meta.get("sampled_from", prev.meta.get("sampled_from"))}
+        self._count -= 1
+        self.track, self._prev = prev, None
+        return True
+
     def _close_track(self) -> None:
         track, self.track = self.track, None
         if track is None:
             return
+        self._prev = track
         track.closed = True
         if track.pending == 0:
             self._done(track)
@@ -464,17 +497,12 @@ class Recorder:
     def _album_dir(self, meta: dict[str, Any]) -> Path:
         """Artist/Album for recognised records, else Unbekannt/Vinyl <date>.
 
-        An existing folder whose name matches after normalisation is reused, so
-        'Aftermath (Remastered)' and 'Aftermath' end up in the same place.
+        Tracks of a record that is already on the share go into its existing folder,
+        even if Shazam names the artist or album a little differently (see ``albums``).
         """
         if not (meta.get("artist") and meta.get("album")):
             return self.base_dir / "Unbekannt" / datetime.now().strftime("Vinyl %Y-%m-%d")
-        artist_dir = self.base_dir / _safe(meta["artist"])
-        if artist_dir.is_dir():
-            for d in artist_dir.iterdir():
-                if d.is_dir() and _norm(d.name) == _norm(meta["album"]):
-                    return d
-        return artist_dir / _safe(meta["album"])
+        return albums.album_dir(self.base_dir, self.library, meta["artist"], meta["album"])
 
     @staticmethod
     def _already_recorded(album_dir: Path, title: str) -> Path | None:
@@ -561,7 +589,8 @@ class Recorder:
             cover = await self._fetch_cover(meta.get("cover", ""), album_dir) if title else None
             if title:
                 tags = {
-                    "TITLE": title, "ARTIST": meta.get("artist"), "ALBUMARTIST": meta.get("artist"),
+                    "TITLE": title, "ARTIST": meta.get("artist"),
+                    "ALBUMARTIST": albums.strip_featuring(meta.get("artist") or ""),
                     "ALBUM": meta.get("album"), "DATE": meta.get("year"), "GENRE": meta.get("genre"),
                     "TRACKNUMBER": str(number), "ENCODED_BY": ENCODED_BY,
                 }
@@ -598,38 +627,28 @@ class Recorder:
                 album=album_dir.name if unknown else meta.get("album"),
                 seconds=track.frames / self.rate, size=size, cover=meta.get("cover"), year=meta.get("year"))
         logger.info("Saved %s", rel)
+        if self.library is not None and title:
+            # same album artist, title and folder for every track of this record
+            try:
+                if await asyncio.to_thread(albums.consolidate, self.base_dir, self.library,
+                                           meta.get("artist") or "", meta.get("album") or ""):
+                    self._album_numbers.clear()  # files moved: count track numbers afresh
+            except OSError as err:
+                logger.warning("Could not tidy album folder: %s", err)
 
     async def _recover_orphans(self, current: Path | None) -> None:
-        """Finish tracks left behind in the temp folder by a crash or power cut."""
+        """Remove what a crash or power cut left in the temp folder.
+
+        Those tracks are incomplete by definition, so they are dropped, not saved.
+        """
         root = self.base_dir / ".vinylpilot-tmp"
         try:
             orphans = await asyncio.to_thread(
                 lambda: [d for d in root.iterdir() if d.is_dir() and d != current])
         except OSError:
             return
-        for session in sorted(orphans):
-            audio = sorted([*session.glob("*.wav"), *session.glob("*.flac")])
-            for f in audio:
-                try:
-                    if f.suffix == ".wav":
-                        seconds = await asyncio.to_thread(_repair_wav, f, self.rate) / self.rate
-                    else:
-                        seconds = f.stat().st_size / 110_000  # FLAC of vinyl: ~0.9 Mbit/s
-                except OSError as err:
-                    logger.warning("Cannot recover %s: %s", f.name, err)
-                    continue
-                if seconds < max(self.min_keep_s, 30.0):
-                    await asyncio.to_thread(f.unlink, True)
-                    continue
-                try:
-                    meta = json.loads(f.with_suffix(".json").read_text())
-                except (OSError, ValueError):
-                    meta = {}
-                target = self.base_dir / "Unbekannt" / f"Wiederhergestellt {session.name.removeprefix('Vinyl ')[:10]}"
-                if meta.get("title"):
-                    meta = {**meta, "title": f"{meta['title']} (unvollständig)", "album": target.name}
-                logger.info("Recovering %s from %s (~%d s)", f.name, session.name, seconds)
-                await self._finalise(Track(0, f, 0.0, int(seconds * self.rate), meta), album_dir=target)
+        for session in orphans:
+            logger.info("Dropping unfinished recording left by a restart: %s", session.name)
             await asyncio.to_thread(shutil.rmtree, session, True)
 
     async def _cleanup_tmp(self, tmp: Path | None) -> None:

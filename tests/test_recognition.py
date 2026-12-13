@@ -16,6 +16,7 @@ SHAZAM_ANSWER = {
 
 def test_extract():
     r = _extract(SHAZAM_ANSWER)
+    assert r.pop("offset") is None
     assert r == {"title": "Teardrop", "artist": "Massive Attack", "album": "Mezzanine",
                  "cover": "https://img/hq.jpg", "url": "https://shazam/x", "key": "123",
                  "year": "", "genre": ""}
@@ -28,7 +29,7 @@ async def test_lookup_after_start_and_gap(tmp_path):
         "import sys, json\n"
         "while len(h := sys.stdin.buffer.read(4)) == 4:\n"
         "    sys.stdin.buffer.read(int.from_bytes(h, 'big'))\n"
-        f"    print(json.dumps({json.dumps(_extract(SHAZAM_ANSWER))}), flush=True)\n"
+        f"    print({json.dumps(json.dumps(_extract(SHAZAM_ANSWER)))}, flush=True)\n"
     )
     results = []
     rec = TrackRecognizer(48000, 0.02, results.append, sample_s=0.2, start_delay_s=0.1,

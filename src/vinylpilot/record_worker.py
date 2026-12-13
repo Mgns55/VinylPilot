@@ -59,6 +59,12 @@ async def _serve(args: argparse.Namespace) -> None:
                         await asyncio.to_thread(library.prune_missing)
                     else:
                         await asyncio.to_thread(library.bootstrap)
+                    # one-off: clear out incomplete tracks and split albums of earlier versions
+                    marker = library.path.with_name("tidy-1.done")
+                    if not marker.exists():
+                        from . import albums
+                        result = await asyncio.to_thread(albums.tidy, Path(args.dir), library)
+                        marker.write_text(json.dumps(result))
                 except Exception as err:  # noqa: BLE001
                     logger.warning("Library check failed: %s", err)
             send({"status": rec.status()})

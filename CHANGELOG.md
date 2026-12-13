@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.5] – 2026-12-13
+### Changed – only complete tracks, one album per record
+- Incomplete tracks are no longer saved: audio left over by a crash or restart is dropped (no more "Wiederhergestellt …" albums), a track interrupted by stopping the recording is dropped, and a track that began mid-song (Shazam reports how far into the song the sample was) is dropped.
+- A quiet passage mistaken for a pause no longer cuts a song in two: if Shazam hears the same song again, the audio is joined back while it is still in the delay line.
+- One record = one album in music libraries. Tracks are grouped by album title and lead artist, so "Daft Punk" and "Daft Punk & Julian Casablancas" (or "Aftermath" and "Aftermath (US Version)") land in one folder with one ALBUMARTIST and ALBUM; ARTIST keeps the full track artist. Track numbers continue across the album.
+- One-off clean-up on first start: incomplete tracks of earlier versions are moved to the hidden folder `.vinylpilot-papierkorb` on the share (nothing is deleted), and every digitised album is made consistent (folder, album artist, album title, track numbers).
+- The "next album" mode compares lead artists, so a featured artist no longer ends the album early.
+
 ## [0.4.4] – 2026-11-28
 ### Added
 - System → Status shows the turntable: what it reports over USB (maker, product, USB id and speed, the bit depths, sample rates and channels it offers) next to what VinylPilot uses, and - for known models - technical data and tips. Stays visible (marked "ausgeschaltet") while the turntable is off.

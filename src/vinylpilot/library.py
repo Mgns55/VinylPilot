@@ -29,7 +29,8 @@ _TRACK_FILE = re.compile(r"^\d+ - .+\.(flac|wav)$")
 
 
 def _key(entry: dict[str, Any]) -> tuple[str, str]:
-    return (str(entry.get("artist") or "").casefold(), str(entry.get("album") or "").casefold())
+    artist = entry.get("album_artist") or entry.get("artist") or ""
+    return (str(artist).casefold(), str(entry.get("album") or "").casefold())
 
 
 class Library:
@@ -102,6 +103,20 @@ class Library:
             self._stats = None
         self._append({"type": "skipped", "n": 1})
 
+    def update(self, old_path: str, /, **changes: Any) -> None:
+        with self._lock:
+            for e in self.entries:
+                if e.get("path") == old_path:
+                    e.update(changes)
+            self._stats = None
+            self._rewrite()
+
+    def remove(self, path: str) -> None:
+        with self._lock:
+            self.entries = [e for e in self.entries if e.get("path") != path]
+            self._stats = None
+            self._rewrite()
+
     def prune_missing(self) -> int:
         """Forget tracks whose file has been deleted or moved away on the share."""
         keep = [e for e in self.entries if (self.base_dir / e["path"]).exists()]
@@ -165,13 +180,14 @@ class Library:
         known = [e for e in entries if e.get("artist") and e.get("album") and e.get("artist") != "Unbekannt"]
         albums: dict[tuple[str, str], dict[str, Any]] = {}
         for e in known:
-            a = albums.setdefault(_key(e), {"artist": e["artist"], "album": e["album"], "year": e.get("year"),
+            a = albums.setdefault(_key(e), {"artist": e.get("album_artist") or e["artist"], "album": e["album"], "year": e.get("year"),
                                             "tracks": 0, "seconds": 0.0, "cover": None, "last": 0,
                                             "dir": str(Path(e["path"]).parent)})
             a["tracks"] += 1
             a["seconds"] += e.get("seconds") or 0
             a["last"] = max(a["last"], e.get("saved_at") or 0)
             a["cover"] = e.get("cover") or a["cover"]
+            a["dir"] = str(Path(e["path"]).parent)
         recent = sorted(albums.values(), key=lambda a: a["last"], reverse=True)[:3]
         artists = {_key(e)[0] for e in known}
         month_start = time.mktime(time.localtime()[:2] + (1, 0, 0, 0, 0, 0, -1))

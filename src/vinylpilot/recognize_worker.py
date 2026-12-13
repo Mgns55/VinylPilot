@@ -30,7 +30,13 @@ def _extract(answer: dict[str, Any]) -> dict[str, Any]:
             elif item.get("title") in ("Released", "Release", "Veröffentlicht"):
                 year = str(item.get("text", ""))[:4]
     images = track.get("images") or {}
+    offset = None  # where in the song the sample was found (s): tells a track that began mid-song
+    for match in answer.get("matches") or []:
+        if isinstance(match.get("offset"), (int, float)):
+            offset = float(match["offset"])
+            break
     return {
+        "offset": offset,
         "title": track.get("title", ""),
         "artist": track.get("subtitle", ""),
         "album": album,

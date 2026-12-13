@@ -189,6 +189,7 @@ class TrackRecognizer:
         self._misses = 0
         if self.current and self.current.get("key") == result.get("key"):
             self.current["sampled_from"] = sampled_from
+            self.current["offset"] = result.get("offset")
             self.on_result(self.current)
             return
         result["recognized_at"] = int(time.time())
