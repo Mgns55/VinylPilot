@@ -45,9 +45,13 @@ const targetText = (r) => TARGET_TEXT[r.target_status] || r.target_status;
 // Four main areas; Diagnose and Update live under System. Old links (#diag, #update) still work.
 const SUBS = ["status", "diag", "update"];
 let sub = "status";
+const TITLES = { overview: "", record: "Digitalisieren", settings: "Einstellungen", system: "System" };
 function show(name) {
   if (SUBS.includes(name) && name !== "status") { sub = name; name = "system"; }
+  else if (name === "system" && tab !== "system") sub = "status";
   tab = name;
+  document.body.className = document.body.className.replace(/\btab-\S+/g, "").trim() + ` tab-${name}`;
+  $("page-title").textContent = TITLES[name] || "";
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("hidden", s.id !== `tab-${name}`));
   if (name === "system") showSub(sub, false);
@@ -58,17 +62,16 @@ function show(name) {
 }
 function showSub(name, push = true) {
   sub = name;
-  document.querySelectorAll("#subtabs button").forEach((b) => b.classList.toggle("active", b.dataset.sub === name));
   document.querySelectorAll(".sub").forEach((s) => s.classList.toggle("hidden", s.id !== `sub-${name}`));
   if (push) history.replaceState(null, "", `#${name === "status" ? "system" : name}`);
   if (name === "diag") loadDiagnostics();
-  if (name === "status") loadTurntable();
+  if (name === "status") { loadTurntable(); loadUpdate(); }
+  if (push) window.scrollTo({ top: 0, behavior: "smooth" });
   if (name === "update") loadUpdate();
 }
 const tap = () => navigator.vibrate?.(8);  // a light tick where supported (Android)
 document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tap(); show(b.dataset.tab); }));
 document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => { tap(); showSub(b.dataset.sub); }));
-$("chips").addEventListener("click", (ev) => { const li = ev.target.closest("[data-go]"); if (li) { tap(); show(li.dataset.go); } });
 document.querySelectorAll("[data-goto]").forEach((b) => {
   b.addEventListener("click", () => show(b.dataset.goto));
   b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(b.dataset.goto); } });
@@ -96,91 +99,104 @@ function startPolling() {
 
 function render() {
   const s = state;
-  // chips
-  // [label, short label for phones, on]
-  const chips = [
-    ["Plattenspieler", "Spieler", s.turntable.connected], ["Platte läuft", "Platte", s.record_playing],
-    ["Streaming", "Stream", s.streaming], ["Music Assistant", "MA", s.music_assistant],
-  ];
-  if (s.mqtt.enabled) chips.push(["Home Assistant", "HA", s.mqtt.connected]);
+  // one status line: what the record does right now, plus only the problems
   const rec = s.recording, recNow = rec.active && s.record_playing;
-  chips.push([recNow ? "Nimmt auf" : rec.active ? "Aufnahme bereit" : "Aufnahme aus", "Rec", rec.active, recNow ? "rec" : "", "record"]);
-  $("chips").innerHTML = chips.map(([t, short, on, extra = "", go = ""]) =>
-    `<li class="${on ? "on" : ""} ${extra}" title="${t}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ""}><span class="long">${t}</span><span class="short">${short}</span></li>`).join("");
+  const problems = [];
+  if (!s.music_assistant) problems.push("Music Assistant getrennt");
+  if (s.mqtt.enabled && !s.mqtt.connected) problems.push("Home Assistant getrennt");
+  let line, cls;
+  if (!s.turntable.connected) { line = "Plattenspieler aus"; cls = ""; }
+  else if (s.record_playing) { line = s.streaming ? "Streamt" : "Platte läuft"; cls = "live"; }
+  else { line = "Bereit – Platte auflegen"; cls = "ok"; }
+  if (problems.length) { line = problems.join(" · "); cls = "warn"; }
+  $("statusline").className = `statusline ${cls}`;
+  $("sl-text").textContent = line;
+  const slr = $("sl-rec");
+  slr.classList.toggle("hidden", !rec.active);
+  slr.classList.toggle("live", recNow);
+  slr.textContent = recNow ? "Rec" : "Rec bereit";
+  slr.title = recNow ? "Nimmt auf – zum Digitalisieren" : "Aufnahme bereit – zum Digitalisieren";
 
   // now playing
   const np = s.now_playing;
-  $("np-title").textContent = np?.title || (s.record_playing ? "Platte läuft" : "Keine Wiedergabe");
-  $("np-artist").textContent = np?.artist || (s.record_playing && !s.settings.recognize ? "Titelerkennung ist aus" : "");
-  $("np-album").textContent = np?.album || "";
-  $("np-eyebrow").textContent = s.record_playing ? "Läuft gerade" : s.turntable.connected ? "Bereit" : "Plattenspieler aus";
+  $("np-title").textContent = np?.title || (s.record_playing ? "Platte läuft" : s.turntable.connected ? "Keine Wiedergabe" : "Plattenspieler aus");
+  $("np-artist").textContent = np ? [np.artist, np.album].filter(Boolean).join(" · ")
+    : s.record_playing && !s.settings.recognize ? "Titelerkennung ist aus" : "";
   setCover(np?.cover || null);
-  // the record slides out of its sleeve and turns at 33 1/3 rpm
+  // the record turns at 33 1/3 rpm; the arm swings in via body.playing
   $("np-disc").classList.toggle("spin", s.record_playing);
   setPlaying(s.record_playing);
-  const f = s.format;
-  $("fmt").textContent = `${f.sample_rate / 1000} kHz · ${f.bit_depth} Bit · ${f.channels === 2 ? "Stereo" : f.channels + " Kanäle"} · ${f.codec.toUpperCase()}`;
   if (!ws) setVu(s.levels.rms, null);
 
   // stylus
   const st = s.stylus, ratio = st.hours / st.life_h;
   $("stylus-hours").textContent = st.hours < 10 ? st.hours.toFixed(1).replace(".", ",") : Math.round(st.hours);
-  $("stylus-life").textContent = Math.round(st.life_h);
   $("stylus-ring").style.strokeDasharray = `${Math.min(100, ratio * 100)} 100`;
   $("stylus-ring").setAttribute("class", "val" + (ratio >= 1 ? " bad" : ratio >= .85 ? " warn" : ""));
-  $("stylus-since").textContent = `seit ${new Date(st.since * 1000).toLocaleDateString("de-DE")}`;
+  $("stylus-since").textContent = `eingesetzt am ${new Date(st.since * 1000).toLocaleDateString("de-DE")}`;
 
-  // recording
+  // recording: one hero card - state, album, the side as a strip of saved tracks
   const r = s.recording;
+  const auto = s.settings.auto_record;
   // armed is not the same as recording: only a playing record is actually being recorded
   const recording = r.active && s.record_playing;
-  $("rec-target").textContent = r.target;
-  $("rec-state").innerHTML = recording ? `<span class="good">nimmt auf</span>`
-    : r.active ? "bereit, wartet auf eine Platte"
-    : r.target_ready ? "aus" : `<span class="badtxt">${esc(targetText(r))}</span>`;
-  $("rec-elapsed").textContent = r.active && !r.continuous ? duration(r.elapsed_s) : "–";
-  $("rec-track").textContent = recording && r.track ? `Lied ${r.track}${r.track_title ? " · " + r.track_title : ""}` : "–";
-  $("rec-recognize").innerHTML = s.settings.recognize ? "an (Dateien werden benannt)" : `aus <span class="muted">(Dateien heißen „Track 01“ …)</span>`;
-  const auto = s.settings.auto_record;
+  $("rec-state").innerHTML = recording ? "Nimmt auf"
+    : r.active ? "Bereit"
+    : r.target_ready ? "Aus" : `<span class="badtxt">Synology nicht bereit</span>`;
+  $("rec-album").textContent = !r.target_ready && !r.active ? targetText(r)
+    : recording ? (r.album || (s.settings.recognize ? "Album wird erkannt …" : "Platte läuft"))
+    : r.active ? "Platte auflegen und Nadel aufsetzen"
+    : auto ? "Automatik wartet auf die Synology-Freigabe" : "Automatik oder nächstes Album starten";
+  const n = recording && r.track ? r.track : 0;
+  $("rec-track").classList.toggle("hidden", !n);
+  $("rec-track").textContent = n ? `Lied ${n}` : "";
+  const strip = $("rec-strip");
+  strip.className = "strip" + (recording ? "" : r.active ? " wait" : " off");
+  const want = n ? n : 0;
+  if (strip.children.length !== want) {
+    strip.innerHTML = Array.from({ length: want }, (_, i) => `<i class="${i === want - 1 ? "now" : ""}" title="Lied ${i + 1}"></i>`).join("");
+  }
+  const files = r.finished.length;
+  $("rec-mode").textContent = !r.active ? (auto ? "Automatik an" : "")
+    : r.continuous || auto ? "alle Alben, dauerhaft" : r.mode === "album" ? `nächstes Album · ${duration(r.elapsed_s)}` : "alle Alben";
+  $("rec-target").textContent = r.target_ready ? `${(r.format || s.settings.recording_format || "flac").toUpperCase()} · Synology` : "";
+  $("rec-target").title = r.target;
   $("rec-album-btn").classList.toggle("hidden", r.active || auto);
   $("rec-album-btn").disabled = !r.target_ready;
   if (!$("rec-stop").classList.contains("confirm")) $("rec-stop").textContent = auto ? "Automatik ausschalten" : "Aufnahme beenden";
   if (document.activeElement !== $("rec-auto")) $("rec-auto").checked = auto;
-  $("rec-mode").textContent = auto ? (r.active ? "automatisch, dauerhaft" : "automatisch – wartet auf die Synology-Freigabe")
-    : r.active ? (r.mode === "album" ? "nächstes Album, hält danach an" : "alle Alben") : "–";
-  $("rec-album").textContent = r.album || (r.active && r.mode === "album" ? "wird erkannt …" : "–");
-  $("rec-hint").textContent = s.settings.recognize
-    ? "„Nächstes Album“ endet, sobald eine andere Platte erkannt wird oder 5 Minuten keine Musik kommt."
-    : "Titelerkennung ist aus: keine Duplikatprüfung, Dateien heißen „Track 01“ …, und „Nächstes Album“ endet erst nach 5 Minuten Pause. Einschalten unter Einstellungen.";
+  // only say something when it matters
+  $("rec-hint").classList.toggle("hidden", s.settings.recognize);
+  $("rec-hint").textContent = "Titelerkennung ist aus: Dateien heißen „Track 01“ …, Doppelte werden nicht erkannt. Einschalten unter Einstellungen.";
   if (!r.active && r.stop_reason === "album_done" && lastRecActive) flash($("rec-msg"), "Album fertig digitalisiert.");
   lastRecActive = r.active;
   $("rec-skipped-wrap").classList.toggle("hidden", !r.skipped.length);
-  $("rec-session").classList.toggle("hidden", !r.finished.length && !r.skipped.length);
-  $("rec-skipped").innerHTML = r.skipped.slice().reverse().map((n) => `<li class="muted">${esc(n)}</li>`).join("");
+  $("rec-session").classList.toggle("hidden", !files && !r.skipped.length);
+  $("rec-count").textContent = files + (r.skipped.length ? ` · ${r.skipped.length} übersprungen` : "");
+  $("rec-skipped").innerHTML = r.skipped.slice().reverse().map((x) => `<li class="muted">${esc(x)}</li>`).join("");
   $("rec-stop").classList.toggle("hidden", !r.active);
   if (r.error) flash($("rec-msg"), r.error, false);
-  $("rec-files").innerHTML = r.finished.length
-    ? r.finished.slice().reverse().map((n) => `<li>${esc(n)}</li>`).join("")
-    : `<li class="muted">Seit dem letzten Start noch nichts.</li>`;
+  $("rec-files").innerHTML = r.finished.slice().reverse().map((x) => `<li>${esc(x)}</li>`).join("");
   renderLibrary(r.library);
 
   // system
   const y = s.system;
   const cards = [
-    ["CPU", fmt(y.cpu, 0), "%"], ["Arbeitsspeicher", fmt(y.memory, 0), "%"],
+    ["CPU", fmt(y.cpu, 0), "%"], ["Speicher", fmt(y.memory, 0), "%"],
     ["Temperatur", fmt(y.temperature, 1), "°C"], ["WLAN", fmt(y.wifi_rssi, 0), "dBm"],
   ];
-  $("sys-cards").innerHTML = cards.map(([l, v, u]) => `<div class="stat"><div class="label">${l}</div><div class="value">${v}<small> ${u}</small></div></div>`).join("");
+  const lvl = (l, v) => l === "Temperatur" ? (v >= 75 ? " bad" : v >= 65 ? " warn" : "") : l === "WLAN" ? (v <= -78 ? " bad" : v <= -70 ? " warn" : "") : "";
+  $("sys-cards").innerHTML = cards.map(([l, v, u], i) => `<div class="stat"><div class="label">${l}</div><div class="value${lvl(l, [y.cpu, y.memory, y.temperature, y.wifi_rssi][i])}">${v}<small> ${u}</small></div></div>`).join("");
+  $("tt-led").classList.toggle("on", s.turntable.connected);
   kv($("sys-kv"), [
     ["VinylPilot-Speicher", fmt(y.process_memory, 0, " MB")],
     ["Laufzeit Pi", y.boot_time ? duration(Date.now() / 1000 - y.boot_time) : "–"],
     ["Laufzeit Dienst", duration(Date.now() / 1000 - s.started_at)],
-    ["Version", esc(s.version)],
   ]);
-  kv($("conn-kv"), [
+  $("conn-list").innerHTML = [
     ["Music Assistant", yes(s.music_assistant)],
-    ["MQTT", s.mqtt.enabled ? `${yes(s.mqtt.connected)} · ${esc(s.mqtt.host)}` : "nicht eingerichtet"],
-  ]);
+    ["Home Assistant (MQTT)", s.mqtt.enabled ? `${yes(s.mqtt.connected)}${s.mqtt.host ? `<small class="muted"> · ${esc(s.mqtt.host)}</small>` : ""}` : "nicht eingerichtet"],
+  ].map(([k, v]) => `<div class="li"><span class="t">${k}</span><span class="v">${v}</span></div>`).join("");
   fillSettings(false);
 }
 
@@ -198,22 +214,23 @@ function renderLibrary(L) {
   libKey = key;
   const hours = L.hours >= 10 ? Math.round(L.hours) : L.hours.toFixed(1).replace(".", ",");
   const gb = L.gigabytes >= 10 ? Math.round(L.gigabytes) : L.gigabytes.toFixed(1).replace(".", ",");
+  $("lib-big").innerHTML = [[L.tracks, "Titel"], [L.albums, "Alben"]]
+    .map(([v, l]) => `<div><div class="v">${nf.format(v)}</div><div class="l">${l}</div></div>`).join("");
   const tiles = [
-    [nf.format(L.tracks), "", "Titel", true], [nf.format(L.albums), "", "Alben", true],
     [nf.format(L.artists), "", "Interpreten"], [hours, "h", "Spielzeit"], [gb, "GB", "auf der Synology"],
-    [nf.format(L.this_month), "", "Titel diesen Monat"],
+    [nf.format(L.this_month), "", "diesen Monat"],
   ];
   if (L.unknown) tiles.push([nf.format(L.unknown), "", "ohne Titel"]);
   if (L.skipped) tiles.push([nf.format(L.skipped), "", "Doppelte übersprungen"]);
-  $("lib-tiles").innerHTML = tiles.map(([v, u, l, hero]) =>
-    `<div class="lib-tile${hero ? " hero" : ""}"><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="l">${l}</div></div>`).join("");
-  $("lib-since").textContent = L.since ? `seit ${new Date(L.since * 1000).toLocaleDateString("de-DE")}` : "";
+  $("lib-tiles").innerHTML = tiles.map(([v, u, l]) =>
+    `<div class="lib-tile"><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="l">${l}</div></div>`).join("");
+  $("lib-since").textContent = L.since ? `seit ${new Date(L.since * 1000).toLocaleDateString("de-DE", { month: "short", year: "numeric" })}` : "";
   $("lib-recent").innerHTML = L.recent_albums.length ? L.recent_albums.map((a) => {
     const src = a.cover || `/api/cover?dir=${encodeURIComponent(a.dir)}`;
     // the monogram sleeve stays visible behind the cover if the cover cannot be loaded
-    return `<li><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
-      <div><div class="t">${esc(a.album)}</div><div class="s">${esc(a.artist)}${a.year ? " · " + esc(a.year) : ""}</div>
-      <div class="s">${a.tracks} Titel · ${ago(a.last)}</div></div></li>`;
+    return `<li title="${esc(a.album)} – ${esc(a.artist)}${a.year ? " (" + esc(a.year) + ")" : ""} · ${a.tracks} Titel · ${ago(a.last)}"><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
+      <div class="t">${esc(a.album)}</div><div class="s">${esc(a.artist)}</div>
+</li>`;
   }).join("") : `<li class="muted">Noch keine erkannten Alben.</li>`;
 }
 
@@ -222,7 +239,7 @@ let currentCover;
 function setCover(url) {
   if (url === currentCover) return;
   currentCover = url;
-  const sleeve = $("sleeve"), img = $("np-cover");
+  const sleeve = $("label"), img = $("np-cover");
   if (!url) {
     sleeve.classList.remove("has-cover"); img.removeAttribute("src");
     $("stage-bg").classList.remove("on"); $("ambient").classList.remove("on");
@@ -307,11 +324,18 @@ function drawVu(now) {
     pk.classList.toggle("on", m.peak > DB_MIN + 3);
     busy ||= m.shown > m.target + .05 || m.peak > m.shown + .05;
   });
+  const avg = (meter[0].shown + meter[1].shown) / 2;
+  $("level-ring").style.strokeDasharray = `${pct(avg).toFixed(1)} 100`;
+  for (const name of ["threshold_db", "gap_db"]) {
+    const el = $(`lv-${name}`), inp = $("settings-form").elements[name];
+    const lo = Number(inp.min), hi = Number(inp.max);
+    el.style.width = `${Math.max(0, Math.min(100, (avg - lo) / (hi - lo) * 100)).toFixed(1)}%`;
+  }
   meterRaf = busy ? requestAnimationFrame(drawVu) : null;
   if (!busy) meterLast = 0;
 }
 function syncLive() {
-  const want = tab === "overview" && document.visibilityState === "visible";
+  const want = (tab === "overview" || tab === "settings") && document.visibilityState === "visible";
   if (want && !ws) {
     ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/core/ws`);
     ws.onmessage = (ev) => {
@@ -357,32 +381,47 @@ twoStep($("rec-stop"), "Wirklich beenden?", async () => {
   poll();
 });
 
-// ---------- settings ----------
-let settingsDirty = false;
-$("settings-form").addEventListener("input", () => (settingsDirty = true));
+// ---------- settings: every change applies at once ----------
+const dbText = (v) => `${String(Math.round(v)).replace("-", "−")} dBFS`;
+function showSlider(el) {
+  const lo = Number(el.min), hi = Number(el.max);
+  el.style.setProperty("--fill", `${((el.value - lo) / (hi - lo) * 100).toFixed(1)}%`);
+  $(`out-${el.name}`).textContent = dbText(el.value);
+}
+let editing = null;
 function fillSettings(force) {
-  if (!state || (settingsDirty && !force)) return;
+  if (!state) return;
   const f = $("settings-form"), s = state.settings;
   for (const [k, v] of Object.entries(s)) {
     const el = f.elements[k];
-    if (!el) continue;
+    if (!el || (!force && el === editing)) continue;
     if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+    if (el.type === "range") showSlider(el);
   }
-  settingsDirty = false;
 }
-$("settings-form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const f = ev.target, body = {};
-  for (const el of f.elements) {
-    if (!el.name) continue;
-    body[el.name] = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
+function toast(text, ok = true) {
+  const t = $("settings-msg");
+  t.textContent = text; t.style.color = ok ? "" : "var(--bad)"; t.classList.add("on");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 1800);
+}
+const form = $("settings-form");
+form.addEventListener("submit", (ev) => ev.preventDefault());
+form.addEventListener("focusin", (ev) => (editing = ev.target));
+form.addEventListener("focusout", () => (editing = null));
+form.addEventListener("input", (ev) => { if (ev.target.type === "range") { editing = ev.target; showSlider(ev.target); } });
+form.addEventListener("change", async (ev) => {
+  const el = ev.target;
+  if (!el.name) return;
+  const value = el.type === "checkbox" ? el.checked : (el.type === "number" || el.type === "range") ? Number(el.value) : el.value;
+  if (el.type === "number" && (Number.isNaN(value) || value < Number(el.min) || value > Number(el.max))) {
+    toast(`Erlaubt: ${el.min} bis ${el.max}`, false); fillSettings(true); return;
   }
   try {
-    const r = await post("/api/core/action/settings", body);
-    settingsDirty = false;
-    flash($("settings-msg"), r.changed.length ? "Gespeichert." : "Keine Änderungen.");
+    const r = await post("/api/core/action/settings", { [el.name]: value });
+    if (r.changed?.length) { tap(); toast("Gespeichert"); }
+    if (el.type === "range") editing = null;
     poll();
-  } catch (e) { flash($("settings-msg"), e.message, false); }
+  } catch (e) { toast(e.message, false); fillSettings(true); }
 });
 
 // ---------- turntable details (System -> Status) ----------
@@ -394,14 +433,16 @@ async function loadTurntable() {
     if (!t) {
       $("tt-model").textContent = "Kein Plattenspieler erkannt";
       $("tt-tagline").textContent = "Plattenspieler einschalten und per USB verbinden – dann erscheinen hier seine Daten.";
-      $("tt-state").textContent = ""; kv($("tt-usb"), []); $("tt-facts-wrap").classList.add("hidden");
+      $("tt-state").textContent = ""; $("tt-more").classList.add("hidden");
       return;
     }
     const m = t.model;
     $("tt-model").textContent = m ? m.model : (t.product || t.name);
-    $("tt-tagline").textContent = m ? m.tagline : "Für dieses Modell sind keine technischen Daten hinterlegt.";
-    $("tt-state").innerHTML = t.connected ? `<span class="good">verbunden</span>` : "ausgeschaltet";
+    $("tt-tagline").textContent = m ? m.tagline : "Für dieses Modell sind keine Daten hinterlegt.";
+    $("tt-more").classList.remove("hidden");
     const fmt = state?.format;
+    $("tt-state").innerHTML = t.connected
+      ? `<span class="good">verbunden</span> · USB${fmt ? ` · ${khz(fmt.sample_rate)} / ${fmt.bit_depth} Bit` : ""}` : "ausgeschaltet";
     kv($("tt-usb"), [
       ["Erkannt als", esc([t.manufacturer, t.product || t.name].filter(Boolean).join(" "))],
       ["USB", esc([t.usb_id, t.usb_speed].filter(Boolean).join(" · ")) || "–"],
@@ -458,6 +499,7 @@ async function loadUpdate(refresh = false) {
       : u.update_available ? `<span class="good">${esc(u.latest)} verfügbar</span>` : "aktuell";
     $("update-badge").classList.toggle("hidden", !u.update_available);
     $("update-badge-2").classList.toggle("hidden", !u.update_available);
+    $("up-row").textContent = u.update_available ? `${u.latest} verfügbar` : `${u.version} · aktuell`;
     $("up-run").disabled = u.running || !!updateRun;
     $("up-log").textContent = u.log.join("\n");
     if (updateRun) {

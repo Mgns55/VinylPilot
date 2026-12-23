@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.6] – 2026-12-23
+### Changed – web interface redesign (same colours, same features)
+- Übersicht: the record lies on a platter with its cover as the label; the tonearm swings onto the record when it plays and parks beside it when it stops; the live level runs as a bronze ring round the record. The six status pills became one status line that only names problems (Music Assistant or Home Assistant disconnected); a "Rec" badge leads to Digitalisieren. The 3D tilt stays.
+- The large logo only on Übersicht; the other areas get a plain page title on phones.
+- Digitalisieren: one card for the recording state with the record side as a strip (one segment per track, the current one glowing), the auto switch as a single row, saved/skipped files folded away, the collection as two big numbers, small facts and a scrollable shelf of covers. The long explanation and the empty "–" rows are gone.
+- Einstellungen: sensitivity and pause threshold are sliders drawn over the live level, so the needle noise is visible while setting them. Every change applies at once (no Speichern button), with a short "Gespeichert" note. Grouped cards for Nadel, format and connections.
+- System: the turntable drawn as a picture (platter turns while playing, LED when connected), technical data folded away, CPU/memory/temperature/Wi-Fi as tiles (temperature and Wi-Fi turn amber/red when poor), Diagnose and Update as rows instead of sub-tabs. The version is shown in the Update row; the page footer was removed.
+
 ## [0.4.5] – 2026-12-13
 ### Changed – only complete tracks, one album per record
 - Incomplete tracks are no longer saved: audio left over by a crash or restart is dropped (no more "Wiederhergestellt …" albums), a track interrupted by stopping the recording is dropped, and a track that began mid-song (Shazam reports how far into the song the sample was) is dropped.
