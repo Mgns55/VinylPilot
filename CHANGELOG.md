@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.4.7] – 2026-12-23
+### Fixed
+- Übersicht: the parked tonearm was cut off at the right edge in Safari (iPhone). The record now sits slightly left of centre and the arm rests upright beside it, fully inside the picture; the level ring follows the record.
+
 ## [0.4.6] – 2026-12-23
 ### Changed – web interface redesign (same colours, same features)
 - Übersicht: the record lies on a platter with its cover as the label; the tonearm swings onto the record when it plays and parks beside it when it stops; the live level runs as a bronze ring round the record. The six status pills became one status line that only names problems (Music Assistant or Home Assistant disconnected); a "Rec" badge leads to Digitalisieren. The 3D tilt stays.
