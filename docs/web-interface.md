@@ -6,6 +6,9 @@ Runs as its own service (`vinylpilot-web`), separate from the audio core: closin
 restarting the web service never interrupts playback. Live levels and the waveform are only
 computed and transmitted while the overview is open in a visible browser tab.
 
+The interface is available in English and German (Settings → Language / Einstellungen → Sprache);
+the choice is stored on the Pi and applies to every browser.
+
 | Tab | Contents |
 |---|---|
 | Übersicht | status, now playing with cover, stereo VU meters (dBFS), live waveform, format, stylus hours |

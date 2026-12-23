@@ -21,7 +21,7 @@ const fmt = (v, d = 0, unit = "") => (v === null || v === undefined || Number.is
 function duration(s) {
   s = Math.max(0, Math.floor(s));
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  return d ? `${d} T ${h} h` : h ? `${h} h ${m} min` : `${m} min ${s % 60} s`;
+  return d ? L("{d} T {h} h", { d, h }) : h ? `${h} h ${m} min` : `${m} min ${s % 60} s`;
 }
 function flash(el, text, ok = true) {
   el.textContent = text; el.style.color = ok ? "var(--ok)" : "var(--bad)";
@@ -31,7 +31,7 @@ function kv(el, rows) {
   el.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const yes = (b, t = "verbunden", f = "getrennt") => b ? `<span class="good">${t}</span>` : `<span class="badtxt">${f}</span>`;
+const yes = (b, t = "verbunden", f = "getrennt") => b ? `<span class="good">${L(t)}</span>` : `<span class="badtxt">${L(f)}</span>`;
 
 const TARGET_TEXT = {
   ready: "bereit",
@@ -39,7 +39,7 @@ const TARGET_TEXT = {
   not_mounted: "Synology-Freigabe ist nicht eingebunden",
   read_only: "Freigabe ist schreibgeschützt",
 };
-const targetText = (r) => TARGET_TEXT[r.target_status] || r.target_status;
+const targetText = (r) => L(TARGET_TEXT[r.target_status] || r.target_status);
 
 // ---------- tabs ----------
 // Four main areas; Diagnose and Update live under System. Old links (#diag, #update) still work.
@@ -51,7 +51,7 @@ function show(name) {
   else if (name === "system" && tab !== "system") sub = "status";
   tab = name;
   document.body.className = document.body.className.replace(/\btab-\S+/g, "").trim() + ` tab-${name}`;
-  $("page-title").textContent = TITLES[name] || "";
+  $("page-title").textContent = L(TITLES[name] || "");
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("hidden", s.id !== `tab-${name}`));
   if (name === "system") showSub(sub, false);
@@ -71,7 +71,10 @@ function showSub(name, push = true) {
 }
 const tap = () => navigator.vibrate?.(8);  // a light tick where supported (Android)
 document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tap(); show(b.dataset.tab); }));
-document.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => { tap(); showSub(b.dataset.sub); }));
+document.querySelectorAll("[data-sub]").forEach((b) => {
+  b.addEventListener("click", () => { tap(); showSub(b.dataset.sub); });
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showSub(b.dataset.sub); } });
+});
 document.querySelectorAll("[data-goto]").forEach((b) => {
   b.addEventListener("click", () => show(b.dataset.goto));
   b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(b.dataset.goto); } });
@@ -82,12 +85,12 @@ async function poll() {
   try {
     state = await api("/api/core/status");
     $("health").className = "health ok";
-    const h = state.record_playing ? "spielt" : state.turntable.connected ? "Plattenspieler an" : "bereit";
+    const h = L(state.record_playing ? "spielt" : state.turntable.connected ? "Plattenspieler an" : "bereit");
     $("health-text").textContent = h; $("health").title = h;
     render();
   } catch (e) {
     $("health").className = "health bad";
-    $("health-text").textContent = "Dienst nicht erreichbar";
+    $("health-text").textContent = L("Dienst nicht erreichbar");
     setPlaying(false);
   }
 }
@@ -97,31 +100,42 @@ function startPolling() {
   pollTimer = setInterval(() => document.visibilityState === "visible" && poll(), 2000);
 }
 
+// switch the whole interface; the choice is stored on the Pi, so every device follows it
+function applyLang(next) {
+  if (!setLang(next)) return;
+  nf = new Intl.NumberFormat(locale());
+  $("page-title").textContent = L(TITLES[tab] || "");
+  if (state) render();
+  if (tab === "system") { if (sub === "status") loadTurntable(); if (sub === "diag") loadDiagnostics(); loadUpdate(); }
+  document.querySelectorAll("#settings-form input[type=range]").forEach(showSlider);
+}
+
 function render() {
   const s = state;
+  if (s.settings.language && s.settings.language !== lang) return applyLang(s.settings.language);
   // one status line: what the record does right now, plus only the problems
   const rec = s.recording, recNow = rec.active && s.record_playing;
   const problems = [];
-  if (!s.music_assistant) problems.push("Music Assistant getrennt");
-  if (s.mqtt.enabled && !s.mqtt.connected) problems.push("Home Assistant getrennt");
+  if (!s.music_assistant) problems.push(L("Music Assistant getrennt"));
+  if (s.mqtt.enabled && !s.mqtt.connected) problems.push(L("Home Assistant getrennt"));
   let line, cls;
   if (!s.turntable.connected) { line = "Plattenspieler aus"; cls = ""; }
   else if (s.record_playing) { line = s.streaming ? "Streamt" : "Platte läuft"; cls = "live"; }
   else { line = "Bereit – Platte auflegen"; cls = "ok"; }
   if (problems.length) { line = problems.join(" · "); cls = "warn"; }
   $("statusline").className = `statusline ${cls}`;
-  $("sl-text").textContent = line;
+  $("sl-text").textContent = problems.length ? line : L(line);
   const slr = $("sl-rec");
   slr.classList.toggle("hidden", !rec.active);
   slr.classList.toggle("live", recNow);
-  slr.textContent = recNow ? "Rec" : "Rec bereit";
-  slr.title = recNow ? "Nimmt auf – zum Digitalisieren" : "Aufnahme bereit – zum Digitalisieren";
+  slr.textContent = recNow ? "Rec" : L("Rec bereit");
+  slr.title = L(recNow ? "Nimmt auf – zum Digitalisieren" : "Aufnahme bereit – zum Digitalisieren");
 
   // now playing
   const np = s.now_playing;
-  $("np-title").textContent = np?.title || (s.record_playing ? "Platte läuft" : s.turntable.connected ? "Keine Wiedergabe" : "Plattenspieler aus");
+  $("np-title").textContent = np?.title || L(s.record_playing ? "Platte läuft" : s.turntable.connected ? "Keine Wiedergabe" : "Plattenspieler aus");
   $("np-artist").textContent = np ? [np.artist, np.album].filter(Boolean).join(" · ")
-    : s.record_playing && !s.settings.recognize ? "Titelerkennung ist aus" : "";
+    : s.record_playing && !s.settings.recognize ? L("Titelerkennung ist aus") : "";
   setCover(np?.cover || null);
   // the record turns at 33 1/3 rpm; the arm swings in via body.playing
   $("np-disc").classList.toggle("spin", s.record_playing);
@@ -133,46 +147,46 @@ function render() {
   $("stylus-hours").textContent = st.hours < 10 ? st.hours.toFixed(1).replace(".", ",") : Math.round(st.hours);
   $("stylus-ring").style.strokeDasharray = `${Math.min(100, ratio * 100)} 100`;
   $("stylus-ring").setAttribute("class", "val" + (ratio >= 1 ? " bad" : ratio >= .85 ? " warn" : ""));
-  $("stylus-since").textContent = `eingesetzt am ${new Date(st.since * 1000).toLocaleDateString("de-DE")}`;
+  $("stylus-since").textContent = L("eingesetzt am {d}", { d: new Date(st.since * 1000).toLocaleDateString(locale()) });
 
   // recording: one hero card - state, album, the side as a strip of saved tracks
   const r = s.recording;
   const auto = s.settings.auto_record;
   // armed is not the same as recording: only a playing record is actually being recorded
   const recording = r.active && s.record_playing;
-  $("rec-state").innerHTML = recording ? "Nimmt auf"
-    : r.active ? "Bereit"
-    : r.target_ready ? "Aus" : `<span class="badtxt">Synology nicht bereit</span>`;
+  $("rec-state").innerHTML = recording ? L("Nimmt auf")
+    : r.active ? L("Bereit")
+    : r.target_ready ? L("Aus") : `<span class="badtxt">${L("Synology nicht bereit")}</span>`;
   $("rec-album").textContent = !r.target_ready && !r.active ? targetText(r)
-    : recording ? (r.album || (s.settings.recognize ? "Album wird erkannt …" : "Platte läuft"))
-    : r.active ? "Platte auflegen und Nadel aufsetzen"
-    : auto ? "Automatik wartet auf die Synology-Freigabe" : "Automatik oder nächstes Album starten";
+    : recording ? (r.album || L(s.settings.recognize ? "Album wird erkannt …" : "Platte läuft"))
+    : L(r.active ? "Platte auflegen und Nadel aufsetzen"
+    : auto ? "Automatik wartet auf die Synology-Freigabe" : "Automatik oder nächstes Album starten");
   const n = recording && r.track ? r.track : 0;
   $("rec-track").classList.toggle("hidden", !n);
-  $("rec-track").textContent = n ? `Lied ${n}` : "";
+  $("rec-track").textContent = n ? L("Lied {n}", { n }) : "";
   const strip = $("rec-strip");
   strip.className = "strip" + (recording ? "" : r.active ? " wait" : " off");
   const want = n ? n : 0;
   if (strip.children.length !== want) {
-    strip.innerHTML = Array.from({ length: want }, (_, i) => `<i class="${i === want - 1 ? "now" : ""}" title="Lied ${i + 1}"></i>`).join("");
+    strip.innerHTML = Array.from({ length: want }, (_, i) => `<i class="${i === want - 1 ? "now" : ""}" title="${L("Lied {n}", { n: i + 1 })}"></i>`).join("");
   }
   const files = r.finished.length;
-  $("rec-mode").textContent = !r.active ? (auto ? "Automatik an" : "")
-    : r.continuous || auto ? "alle Alben, dauerhaft" : r.mode === "album" ? `nächstes Album · ${duration(r.elapsed_s)}` : "alle Alben";
+  $("rec-mode").textContent = !r.active ? (auto ? L("Automatik an") : "")
+    : r.continuous || auto ? L("alle Alben, dauerhaft") : r.mode === "album" ? L("nächstes Album · {t}", { t: duration(r.elapsed_s) }) : L("alle Alben");
   $("rec-target").textContent = r.target_ready ? `${(r.format || s.settings.recording_format || "flac").toUpperCase()} · Synology` : "";
   $("rec-target").title = r.target;
   $("rec-album-btn").classList.toggle("hidden", r.active || auto);
   $("rec-album-btn").disabled = !r.target_ready;
-  if (!$("rec-stop").classList.contains("confirm")) $("rec-stop").textContent = auto ? "Automatik ausschalten" : "Aufnahme beenden";
+  if (!$("rec-stop").classList.contains("confirm")) $("rec-stop").textContent = L(auto ? "Automatik ausschalten" : "Aufnahme beenden");
   if (document.activeElement !== $("rec-auto")) $("rec-auto").checked = auto;
   // only say something when it matters
   $("rec-hint").classList.toggle("hidden", s.settings.recognize);
-  $("rec-hint").textContent = "Titelerkennung ist aus: Dateien heißen „Track 01“ …, Doppelte werden nicht erkannt. Einschalten unter Einstellungen.";
-  if (!r.active && r.stop_reason === "album_done" && lastRecActive) flash($("rec-msg"), "Album fertig digitalisiert.");
+  $("rec-hint").textContent = L("Titelerkennung ist aus: Dateien heißen „Track 01“ …, Doppelte werden nicht erkannt. Einschalten unter Einstellungen.");
+  if (!r.active && r.stop_reason === "album_done" && lastRecActive) flash($("rec-msg"), L("Album fertig digitalisiert."));
   lastRecActive = r.active;
   $("rec-skipped-wrap").classList.toggle("hidden", !r.skipped.length);
   $("rec-session").classList.toggle("hidden", !files && !r.skipped.length);
-  $("rec-count").textContent = files + (r.skipped.length ? ` · ${r.skipped.length} übersprungen` : "");
+  $("rec-count").textContent = files + (r.skipped.length ? ` · ${L("{n} übersprungen", { n: r.skipped.length })}` : "");
   $("rec-skipped").innerHTML = r.skipped.slice().reverse().map((x) => `<li class="muted">${esc(x)}</li>`).join("");
   $("rec-stop").classList.toggle("hidden", !r.active);
   if (r.error) flash($("rec-msg"), r.error, false);
@@ -186,36 +200,38 @@ function render() {
     ["Temperatur", fmt(y.temperature, 1), "°C"], ["WLAN", fmt(y.wifi_rssi, 0), "dBm"],
   ];
   const lvl = (l, v) => l === "Temperatur" ? (v >= 75 ? " bad" : v >= 65 ? " warn" : "") : l === "WLAN" ? (v <= -78 ? " bad" : v <= -70 ? " warn" : "") : "";
-  $("sys-cards").innerHTML = cards.map(([l, v, u], i) => `<div class="stat"><div class="label">${l}</div><div class="value${lvl(l, [y.cpu, y.memory, y.temperature, y.wifi_rssi][i])}">${v}<small> ${u}</small></div></div>`).join("");
+  $("sys-cards").innerHTML = cards.map(([l, v, u], i) => `<div class="stat"><div class="label">${L(l)}</div><div class="value${lvl(l, [y.cpu, y.memory, y.temperature, y.wifi_rssi][i])}">${v}<small> ${u}</small></div></div>`).join("");
   $("tt-led").classList.toggle("on", s.turntable.connected);
   kv($("sys-kv"), [
-    ["VinylPilot-Speicher", fmt(y.process_memory, 0, " MB")],
-    ["Laufzeit Pi", y.boot_time ? duration(Date.now() / 1000 - y.boot_time) : "–"],
-    ["Laufzeit Dienst", duration(Date.now() / 1000 - s.started_at)],
+    [L("VinylPilot-Speicher"), fmt(y.process_memory, 0, " MB")],
+    [L("Laufzeit Pi"), y.boot_time ? duration(Date.now() / 1000 - y.boot_time) : "–"],
+    [L("Laufzeit Dienst"), duration(Date.now() / 1000 - s.started_at)],
   ]);
   $("conn-list").innerHTML = [
     ["Music Assistant", yes(s.music_assistant)],
-    ["Home Assistant (MQTT)", s.mqtt.enabled ? `${yes(s.mqtt.connected)}${s.mqtt.host ? `<small class="muted"> · ${esc(s.mqtt.host)}</small>` : ""}` : "nicht eingerichtet"],
+    ["Home Assistant (MQTT)", s.mqtt.enabled ? `${yes(s.mqtt.connected)}${s.mqtt.host ? `<small class="muted"> · ${esc(s.mqtt.host)}</small>` : ""}` : L("nicht eingerichtet")],
   ].map(([k, v]) => `<div class="li"><span class="t">${k}</span><span class="v">${v}</span></div>`).join("");
   fillSettings(false);
 }
 
 // ---------- library statistics ----------
-const nf = new Intl.NumberFormat("de-DE");
+let nf = new Intl.NumberFormat(locale());
 const ago = (t) => {
   const d = Math.floor((Date.now() / 1000 - t) / 86400);
-  return d <= 0 ? "heute" : d === 1 ? "gestern" : d < 7 ? `vor ${d} Tagen` : new Date(t * 1000).toLocaleDateString("de-DE");
+  return d <= 0 ? L("heute") : d === 1 ? L("gestern") : d < 7 ? L("vor {n} Tagen", { n: d }) : new Date(t * 1000).toLocaleDateString(locale());
 };
 let libKey = "";
+const tr = (...a) => L(...a);
 function renderLibrary(L) {
   if (!L) return;
-  const key = JSON.stringify(L);
+  const key = lang + JSON.stringify(L);
   if (key === libKey) return;
   libKey = key;
-  const hours = L.hours >= 10 ? Math.round(L.hours) : L.hours.toFixed(1).replace(".", ",");
-  const gb = L.gigabytes >= 10 ? Math.round(L.gigabytes) : L.gigabytes.toFixed(1).replace(".", ",");
+  const dec = lang === "de" ? "," : ".";
+  const hours = L.hours >= 10 ? Math.round(L.hours) : L.hours.toFixed(1).replace(".", dec);
+  const gb = L.gigabytes >= 10 ? Math.round(L.gigabytes) : L.gigabytes.toFixed(1).replace(".", dec);
   $("lib-big").innerHTML = [[L.tracks, "Titel"], [L.albums, "Alben"]]
-    .map(([v, l]) => `<div><div class="v">${nf.format(v)}</div><div class="l">${l}</div></div>`).join("");
+    .map(([v, l]) => `<div><div class="v">${nf.format(v)}</div><div class="l">${tr(l)}</div></div>`).join("");
   const tiles = [
     [nf.format(L.artists), "", "Interpreten"], [hours, "h", "Spielzeit"], [gb, "GB", "auf der Synology"],
     [nf.format(L.this_month), "", "diesen Monat"],
@@ -223,15 +239,15 @@ function renderLibrary(L) {
   if (L.unknown) tiles.push([nf.format(L.unknown), "", "ohne Titel"]);
   if (L.skipped) tiles.push([nf.format(L.skipped), "", "Doppelte übersprungen"]);
   $("lib-tiles").innerHTML = tiles.map(([v, u, l]) =>
-    `<div class="lib-tile"><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="l">${l}</div></div>`).join("");
-  $("lib-since").textContent = L.since ? `seit ${new Date(L.since * 1000).toLocaleDateString("de-DE", { month: "short", year: "numeric" })}` : "";
+    `<div class="lib-tile"><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="l">${tr(l)}</div></div>`).join("");
+  $("lib-since").textContent = L.since ? tr("seit {d}", { d: new Date(L.since * 1000).toLocaleDateString(locale(), { month: "short", year: "numeric" }) }) : "";
   $("lib-recent").innerHTML = L.recent_albums.length ? L.recent_albums.map((a) => {
     const src = a.cover || `/api/cover?dir=${encodeURIComponent(a.dir)}`;
     // the monogram sleeve stays visible behind the cover if the cover cannot be loaded
-    return `<li title="${esc(a.album)} – ${esc(a.artist)}${a.year ? " (" + esc(a.year) + ")" : ""} · ${a.tracks} Titel · ${ago(a.last)}"><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
+    return `<li title="${esc(a.album)} – ${esc(a.artist)}${a.year ? " (" + esc(a.year) + ")" : ""} · ${tr("{n} Titel", { n: a.tracks })} · ${ago(a.last)}"><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
       <div class="t">${esc(a.album)}</div><div class="s">${esc(a.artist)}</div>
 </li>`;
-  }).join("") : `<li class="muted">Noch keine erkannten Alben.</li>`;
+  }).join("") : `<li class="muted">${tr("Noch keine erkannten Alben.")}</li>`;
 }
 
 // ---------- cover, sleeve and the album's colour behind the page ----------
@@ -353,7 +369,7 @@ document.addEventListener("visibilitychange", () => { syncLive(); if (document.v
 function twoStep(btn, label, action) {
   btn.addEventListener("click", async () => {
     if (!btn.classList.contains("confirm")) {
-      btn.dataset.label = btn.textContent; btn.textContent = label; btn.classList.add("confirm");
+      btn.dataset.label = btn.textContent; btn.textContent = typeof label === "function" ? label() : label; btn.classList.add("confirm");
       btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove("confirm"); }, 4000);
       return;
     }
@@ -361,9 +377,9 @@ function twoStep(btn, label, action) {
     await action();
   });
 }
-twoStep($("stylus-reset"), "Wirklich auf 0 setzen?", async () => { await post("/api/core/action/stylus_reset"); poll(); });
+twoStep($("stylus-reset"), () => L("Wirklich auf 0 setzen?"), async () => { await post("/api/core/action/stylus_reset"); poll(); });
 async function startRecording(mode) {
-  try { await post("/api/core/action/record_start", { mode }); flash($("rec-msg"), "Bereit. Jetzt die Nadel aufsetzen."); }
+  try { await post("/api/core/action/record_start", { mode }); flash($("rec-msg"), L("Bereit. Jetzt die Nadel aufsetzen.")); }
   catch (e) { flash($("rec-msg"), e.message, false); }
   poll();
 }
@@ -371,12 +387,12 @@ $("rec-album-btn").addEventListener("click", () => startRecording("album"));
 $("rec-auto").addEventListener("change", async (ev) => {
   try {
     await post("/api/core/action/settings", { auto_record: ev.target.checked });
-    flash($("rec-msg"), ev.target.checked ? "Automatische Aufzeichnung ist an." : "Automatische Aufzeichnung ist aus.");
+    flash($("rec-msg"), L(ev.target.checked ? "Automatische Aufzeichnung ist an." : "Automatische Aufzeichnung ist aus."));
   } catch (e) { flash($("rec-msg"), e.message, false); ev.target.checked = !ev.target.checked; }
   poll();
 });
-twoStep($("rec-stop"), "Wirklich beenden?", async () => {
-  try { await post("/api/core/action/record_stop"); flash($("rec-msg"), "Aufnahme beendet. Die letzten Dateien werden noch umgewandelt."); }
+twoStep($("rec-stop"), () => L("Wirklich beenden?"), async () => {
+  try { await post("/api/core/action/record_stop"); flash($("rec-msg"), L("Aufnahme beendet. Die letzten Dateien werden noch umgewandelt.")); }
   catch (e) { flash($("rec-msg"), e.message, false); }
   poll();
 });
@@ -414,41 +430,42 @@ form.addEventListener("change", async (ev) => {
   if (!el.name) return;
   const value = el.type === "checkbox" ? el.checked : (el.type === "number" || el.type === "range") ? Number(el.value) : el.value;
   if (el.type === "number" && (Number.isNaN(value) || value < Number(el.min) || value > Number(el.max))) {
-    toast(`Erlaubt: ${el.min} bis ${el.max}`, false); fillSettings(true); return;
+    toast(L("Erlaubt: {a} bis {b}", { a: el.min, b: el.max }), false); fillSettings(true); return;
   }
   try {
     const r = await post("/api/core/action/settings", { [el.name]: value });
-    if (r.changed?.length) { tap(); toast("Gespeichert"); }
+    if (el.name === "language") applyLang(value);
+    if (r.changed?.length) { tap(); toast(L("Gespeichert")); }
     if (el.type === "range") editing = null;
     poll();
   } catch (e) { toast(e.message, false); fillSettings(true); }
 });
 
 // ---------- turntable details (System -> Status) ----------
-const khz = (r) => (r / 1000).toLocaleString("de-DE") + " kHz";
+const khz = (r) => (r / 1000).toLocaleString(locale()) + " kHz";
 async function loadTurntable() {
   try {
     const d = await api("/api/diagnostics");
     const t = d.turntable;
     if (!t) {
-      $("tt-model").textContent = "Kein Plattenspieler erkannt";
-      $("tt-tagline").textContent = "Plattenspieler einschalten und per USB verbinden – dann erscheinen hier seine Daten.";
+      $("tt-model").textContent = L("Kein Plattenspieler erkannt");
+      $("tt-tagline").textContent = L("Plattenspieler einschalten und per USB verbinden – dann erscheinen hier seine Daten.");
       $("tt-state").textContent = ""; $("tt-more").classList.add("hidden");
       return;
     }
-    const m = t.model;
+    const m = t.model && (t.model[lang] ? { ...t.model, ...t.model[lang] } : t.model);
     $("tt-model").textContent = m ? m.model : (t.product || t.name);
-    $("tt-tagline").textContent = m ? m.tagline : "Für dieses Modell sind keine Daten hinterlegt.";
+    $("tt-tagline").textContent = m ? m.tagline : L("Für dieses Modell sind keine Daten hinterlegt.");
     $("tt-more").classList.remove("hidden");
     const fmt = state?.format;
     $("tt-state").innerHTML = t.connected
-      ? `<span class="good">verbunden</span> · USB${fmt ? ` · ${khz(fmt.sample_rate)} / ${fmt.bit_depth} Bit` : ""}` : "ausgeschaltet";
+      ? `<span class="good">${L("verbunden")}</span> · USB${fmt ? ` · ${khz(fmt.sample_rate)} / ${fmt.bit_depth} Bit` : ""}` : L("ausgeschaltet");
     kv($("tt-usb"), [
-      ["Erkannt als", esc([t.manufacturer, t.product || t.name].filter(Boolean).join(" "))],
+      [L("Erkannt als"), esc([t.manufacturer, t.product || t.name].filter(Boolean).join(" "))],
       ["USB", esc([t.usb_id, t.usb_speed].filter(Boolean).join(" · ")) || "–"],
-      ["Bietet per USB", [t.bits.length ? t.bits.join(" / ") + " Bit" : "", t.rates.map(khz).join(", "),
-        t.channels.includes(2) ? "Stereo" : t.channels.join(", ") + " Kanäle"].filter(Boolean).join(" · ")],
-      ["VinylPilot nutzt", fmt ? `${khz(fmt.sample_rate)} · ${fmt.bit_depth} Bit · Stereo` : "–"],
+      [L("Bietet per USB"), [t.bits.length ? t.bits.join(" / ") + " Bit" : "", t.rates.map(khz).join(", "),
+        t.channels.includes(2) ? "Stereo" : t.channels.join(", ") + " " + L("Kanäle")].filter(Boolean).join(" · ")],
+      [L("VinylPilot nutzt"), fmt ? `${khz(fmt.sample_rate)} · ${fmt.bit_depth} Bit · Stereo` : "–"],
       ["ALSA", esc(`hw:CARD=${t.card_id}`)],
     ]);
     $("tt-facts-wrap").classList.toggle("hidden", !m);
@@ -463,17 +480,17 @@ async function loadTurntable() {
 async function loadDiagnostics() {
   try {
     const d = await api("/api/diagnostics");
-    $("diag-usb").innerHTML = d.usb.map((u) => `<li><span class="id">${esc(u.id)}</span>${esc(u.name)}</li>`).join("") || `<li class="muted">keine</li>`;
+    $("diag-usb").innerHTML = d.usb.map((u) => `<li><span class="id">${esc(u.id)}</span>${esc(u.name)}</li>`).join("") || `<li class="muted">${L("keine")}</li>`;
     $("diag-alsa").innerHTML = d.alsa.map((a) => `<li><span class="id">card ${a.card}</span>${esc(a.name)} <span class="muted small">${esc(a.device)}</span></li>`).join("")
-      || `<li class="muted">Kein USB-Aufnahmegerät gefunden. Ist der Plattenspieler eingeschaltet?</li>`;
+      || `<li class="muted">${L("Kein USB-Aufnahmegerät gefunden. Ist der Plattenspieler eingeschaltet?")}</li>`;
     const s = state || { music_assistant: false, mqtt: { enabled: false } };
     kv($("diag-net"), [
       ["Hostname", esc(d.hostname) + ".local"],
       ["Router", d.network.gateway ? `${esc(d.network.gateway)} · ${yes(d.network.gateway_reachable, "erreichbar", "nicht erreichbar")}` : yes(false, "", "kein Netz")],
       ["Music Assistant", yes(s.music_assistant)],
-      ["MQTT", s.mqtt.enabled ? yes(s.mqtt.connected) : "nicht eingerichtet"],
-      ["Stream-Hänger", s.stream ? (s.stream.stalls ? `${s.stream.stalls} seit Start` + (s.stream.dropped ? ` · ${s.stream.dropped} Pakete verworfen` : "") : "keine") : "–"],
-      ["WLAN-Wächter", d.network.netwatch.length ? d.network.netwatch.map(esc).join("<br>") : "keine Eingriffe"],
+      ["MQTT", s.mqtt.enabled ? yes(s.mqtt.connected) : L("nicht eingerichtet")],
+      [L("Stream-Hänger"), s.stream ? (s.stream.stalls ? L("{n} seit Start", { n: s.stream.stalls }) + (s.stream.dropped ? ` · ${L("{n} Pakete verworfen", { n: s.stream.dropped })}` : "") : L("keine")) : "–"],
+      [L("WLAN-Wächter"), d.network.netwatch.length ? d.network.netwatch.map(esc).join("<br>") : L("keine Eingriffe")],
     ]);
     $("netfail-panel").hidden = !(d.netfail && d.netfail.length);
     if (d.netfail && d.netfail.length) $("netfail").textContent = d.netfail.join("\n");
@@ -495,11 +512,11 @@ async function loadUpdate(refresh = false) {
   try {
     const u = await api(`/api/update${refresh ? "?refresh=1" : ""}`);
     $("up-current").textContent = `${u.version} (${u.commit || "?"}${u.commit_date ? ", " + u.commit_date : ""})`;
-    $("up-latest").innerHTML = !u.check_ok ? `<span class="badtxt">GitHub nicht erreichbar</span>`
-      : u.update_available ? `<span class="good">${esc(u.latest)} verfügbar</span>` : "aktuell";
+    $("up-latest").innerHTML = !u.check_ok ? `<span class="badtxt">${L("GitHub nicht erreichbar")}</span>`
+      : u.update_available ? `<span class="good">${L("{v} verfügbar", { v: esc(u.latest) })}</span>` : L("aktuell");
     $("update-badge").classList.toggle("hidden", !u.update_available);
     $("update-badge-2").classList.toggle("hidden", !u.update_available);
-    $("up-row").textContent = u.update_available ? `${u.latest} verfügbar` : `${u.version} · aktuell`;
+    $("up-row").textContent = u.update_available ? L("{v} verfügbar", { v: u.latest }) : L("{v} · aktuell", { v: u.version });
     $("up-run").disabled = u.running || !!updateRun;
     $("up-log").textContent = u.log.join("\n");
     if (updateRun) {
@@ -512,8 +529,8 @@ async function loadUpdate(refresh = false) {
     return u;
   } catch (e) {
     // the web service itself restarts near the end of an update: keep trying
-    if (updateRun) { updateRun.restarting = true; $("up-phase").textContent = "Dienste starten neu …"; }
-    else $("up-msg").textContent = "Dienst nicht erreichbar …";
+    if (updateRun) { updateRun.restarting = true; $("up-phase").textContent = L("Dienste starten neu …"); }
+    else $("up-msg").textContent = L("Dienst nicht erreichbar …");
     clearTimeout(updatePoll); updatePoll = setTimeout(() => loadUpdate(true), 2000);
   }
 }
@@ -526,11 +543,11 @@ function startCountdown(estimate) {
   $("up-msg").textContent = "";
   const tick = () => {
     const elapsed = (Date.now() - updateRun.start) / 1000, left = updateRun.estimate - elapsed;
-    $("up-remaining").textContent = left > 0 ? mmss(left) : "gleich";
+    $("up-remaining").textContent = left > 0 ? mmss(left) : L("gleich");
     $("up-ring").style.strokeDasharray = `${Math.min(97, elapsed / updateRun.estimate * 100)} 100`;
     if (!updateRun.restarting) {
-      $("up-phase").textContent = left > 0 ? "Update läuft: neue Version laden und installieren"
-        : "dauert etwas länger als üblich (z. B. neue Bibliotheken)";
+      $("up-phase").textContent = L(left > 0 ? "Update läuft: neue Version laden und installieren"
+        : "dauert etwas länger als üblich (z. B. neue Bibliotheken)");
     }
   };
   tick();
@@ -542,12 +559,12 @@ function finishUpdate(ok) {
   updateRun = null;
   $("up-ring").style.strokeDasharray = "100 100";
   $("up-remaining").textContent = ok ? "✓" : "!";
-  $("up-phase").textContent = ok ? "Seite lädt neu …" : "Bitte das Protokoll prüfen";
+  $("up-phase").textContent = L(ok ? "Seite lädt neu …" : "Bitte das Protokoll prüfen");
   if (ok) setTimeout(() => location.reload(), 2500);
 }
 
-$("up-check").addEventListener("click", async () => { $("up-msg").textContent = "Suche …"; await loadUpdate(true); $("up-msg").textContent = ""; });
-twoStep($("up-run"), "Wirklich aktualisieren?", async () => {
+$("up-check").addEventListener("click", async () => { $("up-msg").textContent = L("Suche …"); await loadUpdate(true); $("up-msg").textContent = ""; });
+twoStep($("up-run"), () => L("Wirklich aktualisieren?"), async () => {
   try {
     const info = await api("/api/update");
     await post("/api/update");
@@ -557,6 +574,7 @@ twoStep($("up-run"), "Wirklich aktualisieren?", async () => {
 });
 
 // ---------- start ----------
+translateStatic();
 tilt3d();
 startPolling();
 const TABS = ["overview", "record", "system", "settings", "diag", "update"];

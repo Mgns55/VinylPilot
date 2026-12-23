@@ -97,17 +97,16 @@ body.playing .health.ok .dot { background: var(--bronze-hi); box-shadow: 0 0 0 4
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
 /* grouped rows: label left, value or control right */
-.panel.list { padding: 0 18px; }
+.panel.list { padding: 0 18px; margin: 0 0 12px; }
 .li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 54px; padding: 10px 0;
   border-bottom: 1px solid var(--line); color: var(--ivory); font-size: 16px; }
 .li:last-child { border-bottom: 0; }
 .li .t { min-width: 0; }
 .li .t small { display: block; color: var(--muted-2); font-size: 13px; margin-top: 1px; }
 .li .v { color: var(--muted); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; text-align: right; }
-button.li { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; text-align: left; font: inherit; }
-button.li:last-child { border-bottom: 0; }
-button.li .v { font-size: 15px; }
-button.li:active { transform: none; opacity: .7; }
+.li.nav { cursor: pointer; transition: opacity .15s; }
+.li.nav:active { opacity: .6; }
+.li.nav:focus-visible { outline: 2px solid rgba(201,153,106,.6); outline-offset: 2px; border-radius: 6px; }
 
 /* ---------- overview: the record on its platter ---------- */
 .stage { position: relative; overflow: hidden; border-radius: 26px; padding: 30px 22px 22px; margin-bottom: 12px;

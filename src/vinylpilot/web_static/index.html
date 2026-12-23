@@ -162,6 +162,8 @@
         <span class="v"><input type="number" name="stylus_life_h" min="50" max="5000" step="10" inputmode="numeric"> h</span></label>
       <label class="li"><span class="t">Aufnahmeformat</span>
         <span class="v"><select name="recording_format"><option value="flac">FLAC</option><option value="wav">WAV</option></select></span></label>
+      <label class="li"><span class="t">Sprache</span>
+        <span class="v"><select name="language" data-noi18n><option value="de">Deutsch</option><option value="en">English</option></select></span></label>
     </article>
   </form>
 
@@ -204,8 +206,8 @@
     </article>
     <div class="tiles" id="sys-cards"></div>
     <article class="panel list">
-      <button class="li nav" data-sub="diag"><span class="t">Diagnose</span><span class="v">›</span></button>
-      <button class="li nav" data-sub="update"><span class="t">Update</span><span class="v"><i class="badge-inline hidden" id="update-badge-2"></i><span id="up-row">–</span> ›</span></button>
+      <div class="li nav" role="button" tabindex="0" data-sub="diag"><span class="t">Diagnose</span><span class="v">›</span></div>
+      <div class="li nav" role="button" tabindex="0" data-sub="update"><span class="t">Update</span><span class="v"><i class="badge-inline hidden" id="update-badge-2"></i><span id="up-row">–</span> ›</span></div>
     </article>
     <article class="panel"><dl class="kv" id="sys-kv"></dl></article>
   </div>
@@ -250,6 +252,7 @@
 </section>
 </main>
 
+<script src="/static/i18n.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

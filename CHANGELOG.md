@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.5.0] – 2026-12-23
+### Added
+- The web interface speaks **English** as well as German: Settings → Language (Sprache). The choice is stored on the Pi, so every phone and browser follows it; until the first status arrives, the browser language is used. Turntable specifications (Sony PS-HX500) are available in English too.
+- New setting `language` (`de` | `en`).
+### Changed
+- README rewritten in English, with the logo and screenshots of the four areas.
+### Fixed
+- Cards made of rows (Settings, System → Diagnostics/Update) had no gap to the next card and overlapped it.
+
 ## [0.4.7] – 2026-12-23
 ### Fixed
 - Übersicht: the parked tonearm was cut off at the right edge in Safari (iPhone). The record now sits slightly left of centre and the arm rests upright beside it, fully inside the picture; the level ring follows the record.

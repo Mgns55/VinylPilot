@@ -19,3 +19,13 @@ def test_stylus_counter_persists_and_resets(tmp_path):
     assert StylusCounter(tmp_path / "stylus.json").hours == 1.0
     c.reset()
     assert StylusCounter(tmp_path / "stylus.json").hours == 0.0
+
+
+def test_language_setting_accepts_only_known_languages():
+    from vinylpilot.settings import Settings
+
+    s = Settings()
+    assert s.language == "de"
+    assert s.update({"language": "en"}) == ["language"]
+    assert s.update({"language": "fr"}) == []
+    assert s.language == "en"

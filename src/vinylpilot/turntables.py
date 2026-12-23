@@ -34,6 +34,29 @@ MODELS: list[dict[str, Any]] = [
             "Der Antriebsriemen ist ein Verschleißteil; leiert er aus, steigen die Gleichlaufschwankungen.",
             "Für Line- statt Phono-Ausgang gibt es auf der Rückseite einen Umschalter (für den USB-Betrieb egal).",
         ],
+        "en": {
+            "tagline": "Turntable with hi-res recording",
+            "facts": [
+                ("Released", "2016"),
+                ("Drive", "belt drive, fully manual"),
+                ("Speeds", "33⅓ and 45 rpm, switched electronically"),
+                ("Wow & flutter", "below 0.25 %"),
+                ("Speed deviation", "±1.5 %"),
+                ("Platter", "die-cast aluminium with a thick rubber mat"),
+                ("Tonearm", "straight, integrated headshell (not removable), standard half-inch mount"),
+                ("Cartridge", "moving magnet (MM), tracking force 3.0 g"),
+                ("Signal-to-noise", "over 50 dB (with the supplied cartridge)"),
+                ("Outputs", "RCA (phono or line, phono preamp built in), USB type B"),
+                ("A/D converter", "PCM up to 192 kHz / 24 bit, DSD 2.8 and 5.6 MHz (DSD only with Sony's software)"),
+                ("Plinth", "heavy MDF plinth against resonance"),
+                ("Size / weight", "approx. 43 × 10 × 37 cm (W × H × D), 5.4 kg"),
+            ],
+            "tips": [
+                "VinylPilot records at 48 kHz / 16 bit – the same quality Music Assistant streams.",
+                "The drive belt wears out; once it stretches, wow and flutter increase.",
+                "A switch on the back selects line instead of phono output (irrelevant for USB).",
+            ],
+        },
     },
 ]
 

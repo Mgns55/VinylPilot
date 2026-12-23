@@ -23,6 +23,7 @@ class Settings:
     auto_record: bool = False  # digitise every record, permanently (survives pauses and restarts)
     stylus_life_h: float = 800.0
     recording_format: str = "flac"  # flac | wav
+    language: str = "de"  # web interface: de | en
 
     LIMITS = {
         "threshold_db": (-90.0, -30.0),
@@ -42,6 +43,9 @@ class Settings:
                 value = bool(value)
             elif f.name == "recording_format":
                 if value not in ("flac", "wav"):
+                    continue
+            elif f.name == "language":
+                if value not in ("de", "en"):
                     continue
             else:
                 try:
