@@ -61,3 +61,18 @@ def test_gap_tracker_ignores_short_dips():
     for _ in range(50):                                  # 1 s only
         g.update(-70.0)
     assert g.update(-30.0) is False
+
+
+def test_detector_counts_how_long_the_side_plays():
+    d = SignalDetector(threshold_db=-65, activation_s=1.0, hold_s=2.0)
+    d.update(-20, 1.0)
+    assert d.present and d.present_s == 0
+    for _ in range(5):
+        d.update(-20, 1.0)
+    d.update(-90, 1.0)  # a gap between tracks still belongs to the side
+    assert d.present_s == 6
+    d.update(-90, 1.0)
+    assert not d.present and d.present_s == 0
+    d.update(-20, 1.0)
+    d.update(-20, 1.0)
+    assert d.reset() and d.present_s == 0

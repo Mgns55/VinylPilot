@@ -81,6 +81,15 @@ const EN = {
   "dauert etwas länger als üblich (z. B. neue Bibliotheken)": "taking a little longer than usual (e.g. new libraries)",
   "Seite lädt neu …": "Reloading page …", "Bitte das Protokoll prüfen": "Please check the log",
   "Suche …": "Checking …", "Wirklich aktualisieren?": "Really update?",
+  "Fertig": "Done", "Fehler": "Error",
+  // hidden extras
+  "Hier spricht Ihr Pilot. Reiseflughöhe: 33⅓.": "This is your pilot speaking. Cruising altitude: 33⅓.",
+  "Rückwärts gehört: keine geheimen Botschaften gefunden.": "Played backwards: no secret messages found.",
+  "{n} U/min. Alles wieder normal.": "{n} rpm. Back to normal.",
+  "{n} U/min. Nur fürs Auge, die Musik bleibt, wie sie ist.": "{n} rpm. Just for show, the music stays as it is.",
+  "{n} U/min. Bitte festhalten.": "{n} rpm. Please hold on.",
+  "Nachtflug über Neo-Wuppertal.": "Night flight over Neo Wuppertal.",
+  "Die Katze fährt mit.": "The cat is along for the ride.", "Besetzt. Hier schläft jetzt jemand.": "Taken. Someone is sleeping here now.",
   // durations
   "{d} T {h} h": "{d} d {h} h",
 };

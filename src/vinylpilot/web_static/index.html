@@ -12,7 +12,7 @@
 <link rel="manifest" href="/static/manifest.webmanifest">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v={{version}}">
 </head>
 <body>
 <div class="ambient" id="ambient" aria-hidden="true"></div>
@@ -28,13 +28,13 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 5.2a6.8 6.8 0 0 1 6.8 6.8" opacity=".55"/></svg>
       <span>Übersicht</span></button>
     <button data-tab="record">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0-4.2-4.2M12 14.5l4.2-4.2"/><path d="M4 15.5v2.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-2.2"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-arrow" d="M12 3.5v11m0 0-4.2-4.2M12 14.5l4.2-4.2"/><path class="i-tray" d="M4 15.5v2.2A2.3 2.3 0 0 0 6.3 20h11.4a2.3 2.3 0 0 0 2.3-2.3v-2.2"/></svg>
       <span>Digitalisieren</span></button>
     <button data-tab="settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9m4 0h1M5 12h3m4 0h7M5 18h11m4 0h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-lines" d="M5 6H14M18 6H19M5 12H8M12 12H19M5 18H16"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
       <span>Einstellungen</span></button>
     <button data-tab="system">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h3.6l2.4-6 4.4 12 2.4-6h4.2"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h3.6l2.4-6 4.4 12 2.4-6h4.2" pathLength="1"/></svg>
       <span>System</span><i class="badge hidden" id="update-badge"></i></button>
   </nav>
 </header>
@@ -62,9 +62,9 @@
         </div>
         <svg class="arm" id="arm" viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="88" cy="8" r="6.2" class="arm-base"/>
+          <g class="arm-move" id="arm-move"><path d="M88 8 L84 52 L72 66" class="arm-tube"/>
+            <rect x="67.7" y="63.4" width="8.6" height="5.2" rx="1" transform="rotate(-41 72 66)" class="arm-head"/></g>
           <circle cx="88" cy="8" r="2.4" class="arm-pivot"/>
-          <path d="M88 8 L84 52 L72 66" class="arm-tube"/>
-          <rect x="67.7" y="63.4" width="8.6" height="5.2" rx="1" transform="rotate(-41 72 66)" class="arm-head"/>
         </svg>
       </div>
     </div>
@@ -178,14 +178,24 @@
     <article class="panel tt-card" id="tt-panel">
       <div class="tt-art">
         <svg viewBox="0 0 340 180" aria-hidden="true">
-          <defs><radialGradient id="ttg" cx="50%" cy="50%"><stop offset="0" stop-color="#1d191b"/><stop offset="1" stop-color="#0b0a0a"/></radialGradient></defs>
+          <defs><radialGradient id="ttg" cx="50%" cy="50%"><stop offset="0" stop-color="#1d191b"/><stop offset="1" stop-color="#0b0a0a"/></radialGradient><clipPath id="ttl"><circle cx="140" cy="90" r="25"/></clipPath></defs>
           <rect x="36" y="14" width="268" height="152" rx="9" class="tt-plinth"/>
           <g id="tt-platter"><circle cx="140" cy="90" r="64" fill="url(#ttg)"/>
             <g fill="none" stroke="rgba(255,255,255,.055)"><circle cx="140" cy="90" r="55"/><circle cx="140" cy="90" r="45"/><circle cx="140" cy="90" r="35"/></g>
-            <circle cx="140" cy="90" r="19" fill="#A77B4D"/><rect x="138.5" y="74" width="3" height="8" rx="1.5" fill="rgba(0,0,0,.25)"/></g>
+            <circle cx="140" cy="90" r="25" fill="#A77B4D"/><rect x="138.5" y="69" width="3" height="9" rx="1.5" fill="rgba(0,0,0,.25)"/>
+            <image id="tt-cover" x="115" y="65" width="50" height="50" preserveAspectRatio="xMidYMid slice" clip-path="url(#ttl)"/>
+            <g id="tt-cat" class="tt-cat" transform="translate(12 -10)"><g>
+              <path d="M170 62c12 3 19 14 16 27-1 6 7 8 9 3" fill="none" stroke="#D08A4E" stroke-width="6" stroke-linecap="round"/>
+              <ellipse cx="160" cy="80" rx="23" ry="19" fill="#E0A063"/>
+              <path d="M158 62c-2 4-2 7 0 10M167 63c-2 4-2 7 0 9M176 68c-3 3-4 5-3 8" fill="none" stroke="#B87438" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M136 84l-3-13 10 5zM153 77l6-12 4 13z" fill="#E0A063"/><path d="M137 80l-1.5-6 5 3zM156 76l2.8-6 1.8 6z" fill="#F3C9A0"/>
+              <circle cx="148" cy="88" r="14" fill="#E8AC72"/>
+              <path d="M139 87q2.5 2.5 5 0M151 87q2.5 2.5 5 0" fill="none" stroke="#3A2618" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M146 91.5h3.6l-1.8 2z" fill="#B5574A"/><path d="M141 93l-9 1M141 95l-8 3M155 93l9 1M155 95l8 3" stroke="#FBE9D6" stroke-width=".8" stroke-linecap="round"/>
+            </g></g></g>
           <circle cx="140" cy="90" r="2.6" fill="#141112"/>
           <circle cx="268" cy="40" r="10" class="tt-base"/><circle cx="268" cy="40" r="3.6" fill="#C9996A"/>
-          <path d="M268 40 L252 120 L232 136" class="tt-arm"/>
+          <path d="M268 40 L252 120 L232 136" class="tt-arm" id="tt-arm"/>
           <circle cx="58" cy="148" r="4.2" id="tt-led" class="tt-led"/>
           <rect x="246" y="148" width="36" height="7" rx="3.5" fill="#2a2427"/>
         </svg>
@@ -240,11 +250,15 @@
       <span class="msg" id="up-msg"></span>
     </div>
     <div class="countdown hidden" id="up-progress">
-      <div class="ring big-ring">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="val" id="up-ring" cx="60" cy="60" r="52" pathLength="100"/></svg>
-        <div class="ring-text"><span id="up-remaining">1:15</span></div>
+      <div class="up-deck" aria-hidden="true">
+        <svg class="level-ring" viewBox="0 0 100 100"><circle class="track" cx="43" cy="47" r="43.6"/><circle class="val" id="up-ring" cx="43" cy="47" r="43.6" pathLength="100" transform="rotate(-90 43 47)"/></svg>
+        <div class="platter"><div class="spinner" id="up-disc"><img class="disc" src="/static/vinyl.svg" alt=""><div class="rlabel"><img class="label-mark" src="/static/monogram.svg" alt=""></div></div></div>
+        <svg class="up-tick" id="up-tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12.4l3.4 3.4L17 9" pathLength="1"/></svg>
+        <svg class="arm" viewBox="0 0 100 100"><circle cx="88" cy="8" r="6.2" class="arm-base"/>
+          <g class="arm-move" id="up-arm"><path d="M88 8 L84 52 L72 66" class="arm-tube"/><rect x="67.7" y="63.4" width="8.6" height="5.2" rx="1" transform="rotate(-41 72 66)" class="arm-head"/></g>
+          <circle cx="88" cy="8" r="2.4" class="arm-pivot"/></svg>
       </div>
-      <div class="cd-label" id="up-phase">Update läuft</div>
+      <div class="cd-text"><div class="cd-time" id="up-remaining">1:15</div><div class="cd-label" id="up-phase">Update läuft</div></div>
     </div>
     <p class="note">VinylPilot startet dabei neu, eine laufende Wiedergabe stockt kurz.</p>
     <pre class="log" id="up-log"></pre>
@@ -252,7 +266,9 @@
 </section>
 </main>
 
-<script src="/static/i18n.js"></script>
-<script src="/static/app.js"></script>
+<div class="toast egg" id="egg-toast" role="status"></div>
+<script src="/static/i18n.js?v={{version}}"></script>
+<script src="/static/motion.js?v={{version}}"></script>
+<script src="/static/app.js?v={{version}}"></script>
 </body>
 </html>

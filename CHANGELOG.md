@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.6.0] – 2026-12-27
+### Added
+- **The record behaves like a real one.** The platter runs up and coasts to a stop, the tonearm follows the side inwards (estimated from the playing time), and when another album is recognised the old record slides out and the new one comes in. Titles roll instead of jumping.
+- **Scratching:** turn the record with a finger or the mouse; it keeps its momentum and finds its way back to 33⅓. The music is not affected.
+- Digitising: a finished track flies into the collection counter, a new album drops onto the shelf.
+- The record travels along when switching between Overview and System; the turntable drawing shows the current cover and moves its arm.
+- The update plays as a record side, with the remaining time next to it and a tick at the end.
+- Every dock icon moves once when tapped.
+- A handful of hidden extras. Find them yourself.
+- Status API: `record_playing_s`, the playing time of the current side.
+### Changed
+- On touch screens a finger now turns the record instead of tilting it.
+- Scripts and styles are requested per version, so browsers never mix old and new files after an update.
+- All motion is decoration only and switched off when the system asks for reduced motion.
+
 ## [0.5.0] – 2026-12-23
 ### Added
 - The web interface speaks **English** as well as German: Settings → Language (Sprache). The choice is stored on the Pi, so every phone and browser follows it; until the first status arrives, the browser language is used. Turntable specifications (Sony PS-HX500) are available in English too.

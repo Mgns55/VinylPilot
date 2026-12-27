@@ -192,6 +192,7 @@ async def run(args: argparse.Namespace) -> None:
                           "name": status.turntable_name},
             "format": {"sample_rate": args.rate, "bit_depth": 16, "channels": 2, "codec": args.codec},
             "record_playing": detector.present,
+            "record_playing_s": round(detector.present_s, 1),
             "streaming": source.streaming,
             "music_assistant": source.connected,
             "mqtt": {"enabled": bool(args.mqtt_host), "host": args.mqtt_host,

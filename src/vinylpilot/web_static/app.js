@@ -45,10 +45,16 @@ const targetText = (r) => L(TARGET_TEXT[r.target_status] || r.target_status);
 // Four main areas; Diagnose and Update live under System. Old links (#diag, #update) still work.
 const SUBS = ["status", "diag", "update"];
 let sub = "status";
+let started = false;
 const TITLES = { overview: "", record: "Digitalisieren", settings: "Einstellungen", system: "System" };
 function show(name) {
+  const was = tab, wasSub = sub, again = started;
   if (SUBS.includes(name) && name !== "status") { sub = name; name = "system"; }
   else if (name === "system" && tab !== "system") sub = "status";
+  // overview <-> system: the record itself moves over to its new place
+  const travels = again && (was === "overview" ? name === "system" && sub === "status" : was === "system" && wasSub === "status" && name === "overview");
+  const from = travels ? travelFrom(was) : null;
+  document.body.classList.toggle("travels", !!from);
   tab = name;
   document.body.className = document.body.className.replace(/\btab-\S+/g, "").trim() + ` tab-${name}`;
   $("page-title").textContent = L(TITLES[name] || "");
@@ -58,7 +64,11 @@ function show(name) {
   history.replaceState(null, "", `#${name === "system" && sub !== "status" ? sub : name}`);
   syncLive();
   if (name === "settings") fillSettings(true);
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: was === name ? "smooth" : "instant" });
+  if (from) travelTo(name, from); else if (was !== name) traveller?.end();
+  spinLoop.start();
+  if (again) dockIcon(name);
+  started = true;
 }
 function showSub(name, push = true) {
   sub = name;
@@ -68,6 +78,8 @@ function showSub(name, push = true) {
   if (name === "status") { loadTurntable(); loadUpdate(); }
   if (push) window.scrollTo({ top: 0, behavior: "smooth" });
   if (name === "update") loadUpdate();
+  if (push) traveller?.end();
+  spinLoop.start();
 }
 const tap = () => navigator.vibrate?.(8);  // a light tick where supported (Android)
 document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tap(); show(b.dataset.tab); }));
@@ -133,13 +145,15 @@ function render() {
 
   // now playing
   const np = s.now_playing;
-  $("np-title").textContent = np?.title || L(s.record_playing ? "Platte läuft" : s.turntable.connected ? "Keine Wiedergabe" : "Plattenspieler aus");
-  $("np-artist").textContent = np ? [np.artist, np.album].filter(Boolean).join(" · ")
-    : s.record_playing && !s.settings.recognize ? L("Titelerkennung ist aus") : "";
-  setCover(np?.cover || null);
-  // the record turns at 33 1/3 rpm; the arm swings in via body.playing
-  $("np-disc").classList.toggle("spin", s.record_playing);
-  setPlaying(s.record_playing);
+  roll($("np-title"), np?.title || L(s.record_playing ? "Platte läuft" : s.turntable.connected ? "Keine Wiedergabe" : "Plattenspieler aus"));
+  roll($("np-artist"), np ? [np.artist, np.album].filter(Boolean).join(" · ")
+    : s.record_playing && !s.settings.recognize ? L("Titelerkennung ist aus") : "");
+  // another album than before = another record on the platter; the next song of the same album is not
+  const album = np?.album || null;
+  const changed = !!album && lastAlbum !== undefined && album !== lastAlbum && s.record_playing;
+  if (album || lastAlbum === undefined) lastAlbum = album;
+  setCover(np?.cover || null, changed);
+  setPlaying(s.record_playing, s.record_playing_s);
   if (!ws) setVu(s.levels.rms, null);
 
   // stylus
@@ -221,6 +235,7 @@ const ago = (t) => {
   return d <= 0 ? L("heute") : d === 1 ? L("gestern") : d < 7 ? L("vor {n} Tagen", { n: d }) : new Date(t * 1000).toLocaleDateString(locale());
 };
 let libKey = "";
+let libTracks = null;
 const tr = (...a) => L(...a);
 function renderLibrary(L) {
   if (!L) return;
@@ -230,8 +245,14 @@ function renderLibrary(L) {
   const dec = lang === "de" ? "," : ".";
   const hours = L.hours >= 10 ? Math.round(L.hours) : L.hours.toFixed(1).replace(".", dec);
   const gb = L.gigabytes >= 10 ? Math.round(L.gigabytes) : L.gigabytes.toFixed(1).replace(".", dec);
-  $("lib-big").innerHTML = [[L.tracks, "Titel"], [L.albums, "Alben"]]
-    .map(([v, l]) => `<div><div class="v">${nf.format(v)}</div><div class="l">${tr(l)}</div></div>`).join("");
+  if (!$("lib-n0")) $("lib-big").innerHTML = [0, 1].map((i) => `<div><div class="v"><span id="lib-n${i}"></span></div><div class="l" id="lib-l${i}"></div></div>`).join("");
+  // a finished track flies into the counter, which rolls when it lands
+  const landed = libTracks !== null && L.tracks > libTracks ? flyTrack($("lib-n0")) : 0;
+  libTracks = L.tracks;
+  [[L.tracks, "Titel"], [L.albums, "Alben"]].forEach(([v, l], i) => {
+    $(`lib-l${i}`).textContent = tr(l);
+    setTimeout(() => roll($(`lib-n${i}`), nf.format(v), { out: 300, into: 420, dist: 100 }), landed);
+  });
   const tiles = [
     [nf.format(L.artists), "", "Interpreten"], [hours, "h", "Spielzeit"], [gb, "GB", "auf der Synology"],
     [nf.format(L.this_month), "", "diesen Monat"],
@@ -241,30 +262,35 @@ function renderLibrary(L) {
   $("lib-tiles").innerHTML = tiles.map(([v, u, l]) =>
     `<div class="lib-tile"><div class="v">${v}${u ? `<small>${u}</small>` : ""}</div><div class="l">${tr(l)}</div></div>`).join("");
   $("lib-since").textContent = L.since ? tr("seit {d}", { d: new Date(L.since * 1000).toLocaleDateString(locale(), { month: "short", year: "numeric" }) }) : "";
+  const places = shelfPlaces($("lib-recent"));
   $("lib-recent").innerHTML = L.recent_albums.length ? L.recent_albums.map((a) => {
     const src = a.cover || `/api/cover?dir=${encodeURIComponent(a.dir)}`;
     // the monogram sleeve stays visible behind the cover if the cover cannot be loaded
-    return `<li title="${esc(a.album)} – ${esc(a.artist)}${a.year ? " (" + esc(a.year) + ")" : ""} · ${tr("{n} Titel", { n: a.tracks })} · ${ago(a.last)}"><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
+    return `<li data-dir="${esc(a.dir)}" title="${esc(a.album)} – ${esc(a.artist)}${a.year ? " (" + esc(a.year) + ")" : ""} · ${tr("{n} Titel", { n: a.tracks })} · ${ago(a.last)}"><div class="art" style="background-image:url('${esc(src).replace(/'/g, "%27")}'), url('/static/monogram.svg')"></div>
       <div class="t">${esc(a.album)}</div><div class="s">${esc(a.artist)}</div>
 </li>`;
   }).join("") : `<li class="muted">${tr("Noch keine erkannten Alben.")}</li>`;
+  shelve($("lib-recent"), places, landed);
 }
 
 // ---------- cover, sleeve and the album's colour behind the page ----------
-let currentCover;
-function setCover(url) {
+let currentCover, lastAlbum;
+function setCover(url, newRecord = false) {
   if (url === currentCover) return;
   currentCover = url;
   const sleeve = $("label"), img = $("np-cover");
+  const put = (apply) => (newRecord ? swapRecord(apply) : apply());
   if (!url) {
-    sleeve.classList.remove("has-cover"); img.removeAttribute("src");
-    $("stage-bg").classList.remove("on"); $("ambient").classList.remove("on");
+    put(() => {
+      sleeve.classList.remove("has-cover"); img.removeAttribute("src"); $("tt-cover").removeAttribute("href");
+      $("stage-bg").classList.remove("on"); $("ambient").classList.remove("on");
+    });
     return;
   }
   const pre = new Image();
   pre.onload = () => {
     if (currentCover !== url) return;
-    img.src = url; sleeve.classList.add("has-cover");
+    put(() => { if (currentCover === url) { img.src = url; sleeve.classList.add("has-cover"); $("tt-cover").setAttribute("href", url); } });
     const bg = `url("${url.replace(/"/g, "%22")}")`;
     $("stage-bg").style.backgroundImage = bg; $("ambient").style.backgroundImage = bg;
     $("stage-bg").classList.add("on"); $("ambient").classList.add("on");
@@ -273,11 +299,11 @@ function setCover(url) {
   pre.src = url;
 }
 
-// ---------- 3D: tilt the sleeve and record towards the finger / mouse ----------
+// ---------- 3D: the record leans towards the mouse; a finger turns it instead (motion.js) ----------
 function tilt3d() {
   const deck = $("deck"), tilt = $("tilt");
   if (!deck || reducedMotion) return;
-  let held = false, raf = null, want = [0, 0];
+  let raf = null, want = [0, 0];
   const apply = () => {
     raf = null;
     const [x, y] = want;  // -1 .. 1
@@ -293,19 +319,18 @@ function tilt3d() {
     raf ||= requestAnimationFrame(apply);
   };
   const release = () => {
-    held = false; tilt.classList.remove("held");
+    tilt.classList.remove("held");
     want = [0, 0]; tilt.style.removeProperty("--gx"); tilt.style.removeProperty("--gy");
     raf ||= requestAnimationFrame(apply);
   };
-  deck.addEventListener("pointerdown", (ev) => { held = true; tilt.classList.add("held"); aim(ev); tap(); });
-  deck.addEventListener("pointermove", (ev) => { if (held || ev.pointerType === "mouse") { tilt.classList.add("held"); aim(ev); } });
-  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => deck.addEventListener(t, release));
+  deck.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && !mainDisc.held) { tilt.classList.add("held"); aim(ev); } });
+  deck.addEventListener("pointerleave", release);
 }
 
 // ---------- logo: the groove arc turns at 33 1/3 rpm while a record plays ----------
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let logoSpinning = false;
-function setPlaying(on) {
+function setPlaying(on, seconds) {
+  motionPlaying(on, seconds);
   document.body.classList.toggle("playing", on);
   const spin = $("vp-spin");
   if (!spin || reducedMotion || on === logoSpinning) return;
@@ -538,12 +563,14 @@ async function loadUpdate(refresh = false) {
 function startCountdown(estimate) {
   if (updateRun) return;
   updateRun = { start: Date.now(), estimate: estimate || 75, sawRunning: false };
+  updateSide.start();
   $("up-progress").classList.remove("hidden");
   $("up-run").disabled = true;
   $("up-msg").textContent = "";
   const tick = () => {
     const elapsed = (Date.now() - updateRun.start) / 1000, left = updateRun.estimate - elapsed;
     $("up-remaining").textContent = left > 0 ? mmss(left) : L("gleich");
+    updateSide.progress(elapsed / updateRun.estimate);
     $("up-ring").style.strokeDasharray = `${Math.min(97, elapsed / updateRun.estimate * 100)} 100`;
     if (!updateRun.restarting) {
       $("up-phase").textContent = L(left > 0 ? "Update läuft: neue Version laden und installieren"
@@ -558,7 +585,8 @@ function finishUpdate(ok) {
   clearInterval(updateRun?.timer);
   updateRun = null;
   $("up-ring").style.strokeDasharray = "100 100";
-  $("up-remaining").textContent = ok ? "✓" : "!";
+  $("up-remaining").textContent = L(ok ? "Fertig" : "Fehler");
+  updateSide.done(ok);
   $("up-phase").textContent = L(ok ? "Seite lädt neu …" : "Bitte das Protokoll prüfen");
   if (ok) setTimeout(() => location.reload(), 2500);
 }
@@ -576,6 +604,7 @@ twoStep($("up-run"), () => L("Wirklich aktualisieren?"), async () => {
 // ---------- start ----------
 translateStatic();
 tilt3d();
+startMotion();
 startPolling();
 const TABS = ["overview", "record", "system", "settings", "diag", "update"];
 const initial = (location.hash || "").slice(1);

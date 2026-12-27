@@ -70,6 +70,7 @@ class SignalDetector:
         self.activation_s = activation_s
         self.hold_s = hold_s
         self.present = False
+        self.present_s = 0.0  # how long the current side has been playing
         self._above_s = 0.0
         self._below_s = 0.0
 
@@ -77,22 +78,26 @@ class SignalDetector:
         """Force 'absent' (e.g. the input device vanished); return True if it changed."""
         changed = self.present
         self.present = False
-        self._above_s = self._below_s = 0.0
+        self.present_s = self._above_s = self._below_s = 0.0
         return changed
 
     def update(self, level_db: float, duration_s: float) -> bool:
         """Feed one measurement; return True if the state changed."""
+        if self.present:
+            self.present_s += duration_s
         if level_db >= self.threshold_db:
             self._above_s += duration_s
             self._below_s = 0.0
             if not self.present and self._above_s >= self.activation_s - _EPS:
                 self.present = True
+                self.present_s = 0.0
                 return True
         else:
             self._below_s += duration_s
             self._above_s = 0.0
             if self.present and self._below_s >= self.hold_s - _EPS:
                 self.present = False
+                self.present_s = 0.0
                 return True
         return False
 
